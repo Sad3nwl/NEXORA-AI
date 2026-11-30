@@ -1,12 +1,14 @@
 """Feasibility test on BPIC 2014 (Rabobank) incident activity log.
 Task: after the first K events of an incident, predict whether it will run long.
 Run: python feasibility.py Detail_Incident_Activity.csv"""
-import sys, numpy as np, pandas as pd
+import sys
+import numpy as np
+import  pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score, recall_score, precision_score
 
-PATH = sys.argv[1] if len(sys.argv) > 1 else "Detail_Incident_Activity.csv"
+PATH = sys.argv[1] if len(sys.argv) > 1 else "C:\\Users\\LENOVO\\Desktop\\nexora\\NEXORA-AI\\data\\Detail_Incident_Activity (1).csv"
 K = 3                      # prediction made after the 3rd event of the incident
 LONG_DAYS = 4              # our own assumption for "long" (no SLA field in this file)
 d = pd.read_csv(PATH, sep=";", low_memory=False)
