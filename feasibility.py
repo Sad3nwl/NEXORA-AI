@@ -7,7 +7,6 @@ import  pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score, recall_score, precision_score
-
 PATH = sys.argv[1] if len(sys.argv) > 1 else "C:\\Users\\LENOVO\\Desktop\\nexora\\NEXORA-AI\\data\\Detail_Incident_Activity (1).csv"
 K = 3                      # prediction made after the 3rd event of the incident
 LONG_DAYS = 4              # our own assumption for "long" (no SLA field in this file)
