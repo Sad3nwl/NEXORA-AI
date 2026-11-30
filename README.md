@@ -8,7 +8,6 @@ NEXORA AI is a proposed Multi-Agent AI system designed to help enterprise IT ope
 By combining Machine Learning, operational data analytics, and coordinated AI agents, NEXORA AI aims to transform fragmented operational records into actionable intelligence and support faster, more informed decisions.
 
 **DETECT · INVESTIGATE · PREDICT · RECOMMEND**
-
 ---
 
 ## Table of Contents
