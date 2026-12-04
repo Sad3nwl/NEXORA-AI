@@ -9,7 +9,6 @@ By combining Machine Learning, operational data analytics, and coordinated AI ag
 
 **DETECT · INVESTIGATE · PREDICT · RECOMMEND**
 ---
-
 ## Table of Contents
 
 1. [Project Overview](#-project-overview)
