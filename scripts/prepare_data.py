@@ -100,11 +100,19 @@ def read_source_csv(path: Path) -> tuple[pd.DataFrame, dict[str, int]]:
     removed_rows = int(empty_rows.sum())
     frame = frame.loc[~empty_rows].reset_index(drop=True)
 
+    # Remove only exact full-row duplicates. Repeated IDs with different
+    # source attributes (for example, one Change ID linked to multiple CIs)
+    # are legitimate records and must be retained.
+    removed_exact_duplicates = int(frame.duplicated().sum())
+    frame = frame.drop_duplicates().reset_index(drop=True)
+
     cleanup = {
         "removed_empty_rows": removed_rows,
         "removed_empty_columns": len(empty_columns),
+        "removed_exact_duplicate_rows": removed_exact_duplicates,
         "original_rows": int(original_rows),
         "original_columns": int(original_columns),
+        "rows_after_cleanup": int(len(frame)),
     }
     return frame, cleanup
 
