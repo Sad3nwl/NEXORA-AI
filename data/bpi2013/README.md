@@ -1,6 +1,6 @@
 # BPI Challenge 2013 Event Logs
 
-This directory stores the three compressed XES event logs supplied for NEXORA AI.
+This directory stores the BPI Challenge 2013 compressed XES event logs, which are one of NEXORA AI's two historical data sources. The second source is the BPI Challenge 2014 CSV dataset stored in the parent `data/` directory.
 
 | File | Cases / Traces | Events | Log scope |
 |---|---:|---:|---|
@@ -10,6 +10,10 @@ This directory stores the three compressed XES event logs supplied for NEXORA AI
 | **Total** | **9,860** | **74,544** | — |
 
 Counts above were measured by parsing the uploaded XES files. A trace is counted as one case; events are counted across all traces.
+
+## Relationship to the BPI Challenge 2014 data
+
+NEXORA AI uses both BPI Challenge 2013 and BPI Challenge 2014 as historical data sources. The BPI Challenge 2013 logs are event-based XES files; the BPI Challenge 2014 files are semicolon-delimited CSV tables covering incidents, incident activities, interactions, and changes. Keep their original schemas and identifiers distinct. Do not concatenate or join records across the two challenges unless a valid, documented mapping is established.
 
 ## Important attributes
 
