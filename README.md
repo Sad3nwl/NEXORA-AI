@@ -290,46 +290,65 @@ Models will be evaluated using appropriate metrics depending on the selected tas
 
 ## 9. Dataset and Data Sources
 
-The initial implementation focuses on the **BPI Challenge 2014** dataset.
+NEXORA AI uses operational event logs from the **BPI Challenge 2013** and the existing incident/change/interaction CSV files in the repository. The BPI 2013 XES files are event logs: each trace represents a case, and each event records an activity and its attributes at a point in the process.
 
-This dataset provides historical IT service-management records suitable for investigating incident-related processes and operational patterns.
+### BPI Challenge 2013 — Event Logs
 
-### Primary Dataset: BPI Challenge 2014
+The following compressed XES logs are provided for the project:
 
-The initial data exploration will focus on:
+| File | Traces (Cases) | Events | Process |
+|---|---:|---:|---|
+| `BPI_Challenge_2013_incidents.xes.gz` | 7,554 | 65,533 | Incident management |
+| `BPI_Challenge_2013_open_problems.xes.gz` | 819 | 2,351 | Open problem management |
+| `BPI_Challenge_2013_closed_problems.xes.gz` | 1,487 | 6,660 | Closed problem management |
+| **Total** | **9,860** | **74,544** | — |
+
+The event logs contain attributes such as case identifiers, activity names, timestamps, lifecycle transitions, impact, products, resources, organizational groups, countries, and (where available) roles.
+
+Expected repository locations:
+
+```text
+data/
+├── bpi2013/
+│   ├── BPI_Challenge_2013_incidents.xes.gz
+│   ├── BPI_Challenge_2013_open_problems.xes.gz
+│   ├── BPI_Challenge_2013_closed_problems.xes.gz
+│   └── README.md
+├── processed/
+└── (existing CSV source files)
+```
+
+### Existing CSV Sources
 
 | Dataset File | Purpose |
 |---|---|
-| Detail Incident.csv | Incident records and their attributes. |
-| Detail Incident Activity.csv | Activities associated with incidents. |
-| Detail Interaction.csv | Service interaction records. |
-| Detail Change.csv | Change-management records. |
+| `Detail_Incident.csv` | Incident records and attributes. |
+| `Detail_Incident_Activity (1).csv` | Activities associated with incidents. |
+| `Detail_Interaction.csv` | Service interaction records. |
+| `Detail_Change.csv` | Change-management records. |
+
+### Data Integration Strategy
+
+The BPI 2013 event logs and the existing CSV sources must first be profiled independently. They represent different source files and may have different identifiers, schemas, and process scopes. They must **not** be concatenated or joined blindly.
+
+Integration will only be performed after confirming compatible case identifiers, field meanings, time zones, and relationship keys. The XES event logs can independently support process analysis, lifecycle analysis, activity-frequency analysis, and operational pattern discovery.
+
+### Data Validation and Modeling Readiness
+
+Before predictive modeling, inspect:
+
+- Available features, event attributes, and field definitions.
+- Missing values, duplicate events, and data quality.
+- Timestamp formats, time zones, and event ordering.
+- Case identifiers and relationships across source files.
+- Impact values and possible prediction targets.
+- Whether SLA targets and reliable outcome labels actually exist.
+
+SLA-breach prediction or delay estimation must not be claimed until a valid target can be derived and evaluated. The included XES inspection script produces structural summaries and optional flattened event CSV files.
 
 ### Supplementary Data Source
 
-**BPI Challenge 2013 (Optional)**
-
-May be considered as an additional source for studying incident lifecycle patterns and operational bottlenecks.
-
-### Simulated Event Stream
-
-Historical records may be used to generate simulated incoming incident events.
-
-This will allow the prototype to demonstrate scheduled monitoring and alert generation without requiring a live enterprise system.
-
-### Data Validation
-
-Before implementing predictive models, the dataset will be inspected to determine:
-
-- Available features and field definitions.
-- Missing values and data quality.
-- Timestamp availability.
-- Incident labels and target variables.
-- Relationships between different operational records.
-- Suitability for risk and SLA-related prediction tasks.
-
-The availability of appropriate labels and timestamps will determine the predictive capabilities included in the MVP.
-
+**BPI Challenge 2014** may be retained as a separate source if its files and schema are confirmed. **BPI Challenge 2013** is now included as an additional event-log source; the two challenge datasets should remain distinguishable in experiments and reporting.
 ---
 
 ## 10. Technology Stack
@@ -407,38 +426,30 @@ These controls are part of the proposed architecture and will be implemented and
 
 ## 13. Project Structure
 
-The repository is organized into separate modules to support maintainability, collaboration, and independent development.
+The repository currently contains project documentation, the existing CSV data sources, and the BPI 2013 event-log source directory. The following structure describes the current data additions and the planned implementation modules.
 
 ```text
 NEXORA-AI/
 │
 ├── README.md
 ├── requirements.txt
-├── .env.example
 ├── .gitignore
-│
-├── docs/
-│   ├── project-overview.md
-│   ├── problem-definition.md
-│   ├── system-architecture.md
-│   ├── agent-workflows.md
-│   ├── dataset-documentation.md
-│   ├── technology-stack.md
-│   ├── evaluation-plan.md
-│   ├── security-and-ethics.md
-│   └── demo-script.md
-│
+├── .github/
+│   └── copilot-instructions.md
+├── .DOCS/
+│   ├── NEXORA AI - Project Proposal (1).pdf
+│   └── NEXORA_AI.pptx
 ├── data/
-│   ├── raw/
+│   ├── bpi2013/
+│   │   ├── BPI_Challenge_2013_incidents.xes.gz
+│   │   ├── BPI_Challenge_2013_open_problems.xes.gz
+│   │   ├── BPI_Challenge_2013_closed_problems.xes.gz
+│   │   └── README.md
 │   ├── processed/
-│   └── README.md
-│
+│   └── (existing CSV source files)
+├── scripts/
+│   └── inspect_xes.py
 ├── notebooks/
-│   ├── 01_data_exploration.ipynb
-│   ├── 02_data_preprocessing.ipynb
-│   ├── 03_risk_analysis.ipynb
-│   └── 04_model_evaluation.ipynb
-│
 ├── src/
 │   ├── data/
 │   ├── analytics/
@@ -448,23 +459,11 @@ NEXORA-AI/
 │   ├── workflows/
 │   ├── database/
 │   └── api/
-│
-├── frontend/
-│
 ├── tests/
-│
-├── artifacts/
-│   ├── models/
-│   └── reports/
-│
 └── assets/
-    ├── architecture.png
-    ├── workflow.png
-    └── screenshots/
 ```
 
-*The structure represents the planned organization. Directories and implementation files will be added as development progresses.*
-
+The `notebooks/`, `src/`, `tests/`, and `assets/` directories represent planned implementation areas; they should only be described as implemented after their code and tests are added.
 ---
 
 ## 14. Installation and Setup

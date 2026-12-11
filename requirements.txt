@@ -1,0 +1,15 @@
+# Core data and application dependencies
+numpy>=1.26,<3.0
+pandas>=2.2,<3.0
+scikit-learn>=1.5,<2.0
+python-dotenv>=1.0,<2.0
+
+# API layer (when the backend module is implemented)
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+
+# Multi-agent orchestration (when agent workflows are implemented)
+langgraph>=0.2,<2.0
+
+# Testing
+pytest>=8.0,<9.0
