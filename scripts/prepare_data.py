@@ -190,8 +190,15 @@ def prepare_bpi2013(data_dir: Path, output_dir: Path) -> list[dict[str, Any]]:
         normalized["related_incident_id"] = ""
         normalized["risk_assessment"] = ""
 
+        raw_frame = frame.rename(
+            columns={
+                column: f"raw_{column}"
+                for column in frame.columns
+                if column in COMMON_COLUMNS
+            }
+        )
         normalized = pd.concat(
-            [normalized, frame.reset_index(drop=True)], axis=1
+            [normalized, raw_frame.reset_index(drop=True)], axis=1
         )
         output_name = xes_path.name.removesuffix(".xes.gz")
         output_path = output_dir / f"{output_name}_normalized.csv"
