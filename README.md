@@ -129,7 +129,7 @@ These are the planned agent responsibilities; they should not be interpreted as 
 
 ## Development and Test Data
 
-**The datasets in this repository are for development, inspection, and testing. They are not the live monitoring feed of a company.** In production, the intended source is the company's existing monitoring platform through the local connector described above.
+NEXORA AI uses **both BPI Challenge 2013 and BPI Challenge 2014** as historical development and evaluation data sources. They are complementary datasets with different formats and schemas, so they must be inspected and analyzed separately before any cross-dataset comparison or integration. Neither dataset is a live company monitoring feed. The intended production source remains the company's existing monitoring platform through the local connector described above.
 
 ### BPI Challenge 2013 — XES event logs
 
@@ -153,9 +153,9 @@ An XES trace represents a case; events represent activities recorded within that
 
 Attribute availability varies across events and logs. These historical event logs can support development experiments such as process analysis, event-frequency analysis, and investigation of incident patterns. They are not a real-time monitoring connection.
 
-### Other project CSV files
+### BPI Challenge 2014 — CSV datasets
 
-The repository also contains the following project data files:
+The repository also contains the following BPI Challenge 2014 service-management CSV files. They form the second historical data source alongside the BPI Challenge 2013 XES event logs:
 
 | File | Data area |
 |---|---|
@@ -164,7 +164,7 @@ The repository also contains the following project data files:
 | `data/Detail_Interaction.csv` | Service interaction records |
 | `data/Detail_Change.csv` | Change-management records |
 
-These files are separate development data sources. Their schemas, provenance, and suitability must be checked before combining them or using them for model training. Do not add real company monitoring exports, credentials, personal information, or confidential operational records to this public repository.
+These files complement the BPI Challenge 2013 logs. Their schemas, provenance, and suitability must be checked before joining records within the dataset or comparing results across the two BPI challenges. Do not merge the 2013 and 2014 records as if they share identifiers or identical process definitions. Do not add real company monitoring exports, credentials, personal information, or confidential operational records to this public repository.
 
 ### Data validation rules
 
