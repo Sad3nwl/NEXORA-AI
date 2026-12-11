@@ -1,580 +1,346 @@
 # NEXORA AI
-### Enterprise Risk & Operations Intelligence Agent
+### Multi-Agent Intelligence for IT Operations Risk
 
-**From Reactive Operations to Proactive Intelligence.**
+<p align="center">
+  <strong>Detect Early · Investigate Clearly · Predict Responsibly · Recommend with Evidence</strong>
+</p>
 
-NEXORA AI is a proposed Multi-Agent AI system designed to help enterprise IT operations teams detect early operational warning signals, investigate recurring incidents, estimate potential risks, and generate evidence-based recommendations.
+NEXORA AI is an academic AI-agent project focused on helping IT operations teams understand operational incidents and identify potential service risks. It brings together operational event data, analytical methods, machine learning, and coordinated AI agents to turn fragmented records into structured findings and human-reviewable recommendations.
 
-By combining Machine Learning, operational data analytics, and coordinated AI agents, NEXORA AI aims to transform fragmented operational records into actionable intelligence and support faster, more informed decisions.
-
-**DETECT · INVESTIGATE · PREDICT · RECOMMEND**
----
-## Table of Contents
-
-1. [Project Overview](#-project-overview)
-2. [Problem Statement](#-problem-statement)
-3. [Project Objectives](#-project-objectives)
-4. [Target Users](#-target-users)
-5. [Key Features](#-key-features)
-6. [Multi-Agent Architecture](#-multi-agent-architecture)
-7. [System Workflow](#-system-workflow)
-8. [Machine Learning Approach](#-machine-learning-approach)
-9. [Dataset and Data Sources](#-dataset-and-data-sources)
-10. [Technology Stack](#-technology-stack)
-11. [Human-in-the-Loop](#-human-in-the-loop)
-12. [Security and Responsible AI](#-security-and-responsible-ai)
-13. [Project Structure](#-project-structure)
-14. [Installation and Setup](#-installation-and-setup)
-15. [Evaluation Strategy](#-evaluation-strategy)
-16. [Expected MVP Deliverables](#-expected-mvp-deliverables)
-17. [Future Enhancements](#-future-enhancements)
-18. [Development Team](#-development-team)
+> **Project principle:** NEXORA AI is an operational risk and decision-support system—not a general-purpose chatbot. Its outputs should be traceable to data and evidence, and consequential actions remain subject to human review.
 
 ---
 
-## 1. Project Overview
-
-Modern enterprises generate large volumes of operational data through IT service-management systems, incident records, activity logs, and service interactions.
-
-However, these records are often fragmented across different systems, making it difficult to identify recurring issues, recognize early warning signals, and prioritize operational risks.
-
-**NEXORA AI** addresses this challenge through an intelligent, multi-agent architecture that connects operational data, Machine Learning models, and Large Language Models (LLMs) into a coordinated decision-support workflow.
-
-Instead of relying on a single chatbot, NEXORA AI uses specialized AI agents coordinated by an Orchestrator Agent.
-
-The system aims to:
-
-- Monitor operational data and identify unusual patterns.
-- Detect recurring incidents and potential service risks.
-- Investigate incidents using historical evidence.
-- Estimate operational risk levels.
-- Estimate potential SLA delays when supported by available data.
-- Generate explainable recommendations for operational teams.
-
-The initial prototype focuses specifically on **IT Incident and Service Operations**, providing a feasible foundation for future enterprise applications.
-
-## 2. Problem Statement
-
-Enterprise IT operations generate thousands of incident and activity records across multiple systems.
-
-Despite the availability of this data, many organizations still face three major challenges:
-
-**1. Fragmented Operations**
-
-Operational information is distributed across incident records, activity logs, service interactions, and change records.
-
-**2. Reactive Response**
-
-Recurring issues and abnormal operational patterns are often identified only after service quality has already declined.
-
-**3. Operational Impact**
-
-Delayed incident detection can contribute to SLA breaches, service disruptions, increased support costs, and inefficient workload allocation.
-
-### Our Proposed Solution
-
-NEXORA AI aims to connect operational data sources, detect early warning signals, investigate potential causes, estimate risks, and provide evidence-based recommendations through a coordinated Multi-Agent AI system.
+## Contents
+- [At a Glance](#at-a-glance)
+- [The Problem](#the-problem)
+- [Project Goals](#project-goals)
+- [How NEXORA AI Works](#how-nexora-ai-works)
+- [Multi-Agent Design](#multi-agent-design)
+- [Data Sources](#data-sources)
+- [Analytics and Machine Learning](#analytics-and-machine-learning)
+- [Technology Stack](#technology-stack)
+- [Repository Structure](#repository-structure)
+- [Getting Started](#getting-started)
+- [Inspecting the BPI 2013 Logs](#inspecting-the-bpi-2013-logs)
+- [Current Implementation Status](#current-implementation-status)
+- [Responsible AI and Limitations](#responsible-ai-and-limitations)
+- [Roadmap](#roadmap)
+- [Team](#team)
 
 ---
 
-## 3. Project Objectives
+## At a Glance
 
-The main objectives of NEXORA AI are:
-
-- **Early Risk Detection:** Identify unusual incident patterns and potential operational risks.
-- **Incident Investigation:** Analyze historical records and identify possible contributing factors.
-- **Predictive Analytics:** Estimate risk levels and potential SLA delays when suitable data is available.
-- **Intelligent Decision Support:** Generate prioritized recommendations supported by operational evidence.
-- **Multi-Agent Coordination:** Distribute analytical responsibilities across specialized AI agents.
-- **Explainability:** Provide evidence and reasoning behind generated alerts and recommendations.
-- **Human Oversight:** Ensure that sensitive operational decisions remain under authorized human control.
-
----
-
-## 4. Target Users
-
-NEXORA AI is designed to support teams responsible for operational reliability and incident management.
-
-| Target User | Expected Value |
+| Item | Description |
 |---|---|
-| IT Operations Managers | Monitor service health and identify high-risk areas. |
-| Service Desk Managers | Track incident patterns and workload pressure. |
-| Risk & Compliance Teams | Review risk evidence and documented recommendations. |
-
-### Expected Practical Value
-
-- Earlier visibility into operational warning signs.
-- Faster incident investigation and prioritization.
-- More consistent, evidence-based recommendations.
-- Better use of support-team capacity.
-
----
-
-## 5. Key Features
-
-### Operational Monitoring
-- Analyze incoming incident and activity records.
-- Monitor unusual increases in incident frequency.
-- Identify repeated service issues.
-- Highlight potential workload imbalance.
-
-### Risk Detection and Analysis
-- Detect anomalies in operational patterns.
-- Identify potential risk indicators.
-- Investigate historical incident relationships.
-- Classify operational risks into Low, Medium, and High.
-
-### Predictive Intelligence
-- Estimate operational risk scores.
-- Investigate potential SLA delays.
-- Prioritize incidents according to urgency.
-
-*Predictive capabilities will depend on the availability and suitability of historical timestamps, labels, and other required dataset fields.*
-
-### Intelligent Recommendations
-- Suggest incident routing and escalation options.
-- Recommend possible operational responses.
-- Explain the evidence supporting each recommendation.
-- Generate management-oriented reports.
-
-### Human-Supervised Decisions
-- Review AI-generated recommendations.
-- Approve or reject sensitive actions.
-- Record decisions and their outcomes.
-
----
-
-## 6. Multi-Agent Architecture
-
-NEXORA AI follows a coordinated Multi-Agent architecture rather than a traditional single-agent chatbot.
-
-An Orchestrator Agent manages the workflow and coordinates specialized agents according to the requirements of each operational issue.
-
-### 6.1 Orchestrator Agent
-
-The central coordination component of the system.
-
-Responsibilities:
-- Receive operational investigation requests.
-- Determine which specialist agents are required.
-- Coordinate task execution.
-- Pass information between agents.
-- Collect structured results.
-- Manage workflow state and execution.
-
-### 6.2 Risk Detection Agent
-
-Responsible for identifying unusual operational patterns and potential risk signals.
-
-Responsibilities:
-- Detect abnormal incident spikes.
-- Identify recurring incident patterns.
-- Highlight unusual service activity.
-- Analyze outputs from anomaly detection models.
-
-### 6.3 Data Analysis Agent
-
-Responsible for investigating operational data and identifying possible contributing factors.
-
-Responsibilities:
-- Analyze incident history.
-- Examine activity patterns.
-- Identify relationships between operational records.
-- Summarize relevant evidence.
-- Provide structured analytical findings.
-
-### 6.4 Prediction Agent
-
-Responsible for estimating operational risks using Machine Learning models.
-
-Responsibilities:
-- Generate risk scores.
-- Classify incidents into Low, Medium, and High risk.
-- Estimate potential SLA delays if the dataset supports the task.
-- Return predictions and supporting information.
-
-### 6.5 Decision Support Agent
-
-Responsible for converting analytical findings into actionable recommendations.
-
-Responsibilities:
-- Combine evidence from specialist agents.
-- Prioritize possible response options.
-- Suggest routing and escalation actions.
-- Generate explanations for recommendations.
-- Prepare outputs for human review.
-
-### Agent Collaboration
-
-The agents return structured evidence, predictions, and recommendations to the Orchestrator, which coordinates the overall investigation workflow.
-
----
-
-## 7. System Workflow
-
-NEXORA AI follows a controlled pipeline that transforms operational records into reviewed recommendations.
-
-### End-to-End Workflow
-
-1. **Data Ingestion:** Collect incident logs, activity records, interactions, and operational metrics.
-2. **Monitoring:** Validate incoming records and prepare data for analysis.
-3. **Risk Detection:** Apply analytical rules and anomaly detection models to identify warning signals.
-4. **Agent Investigation:** The Orchestrator coordinates specialist agents to investigate detected issues.
-5. **Prediction:** Estimate operational risk levels and potential SLA delays when supported by the data.
-6. **Decision Support:** Generate evidence-based response recommendations.
-7. **Human Review:** Authorized users review and approve or reject sensitive recommendations.
-8. **Action Logging:** Store decisions and outcomes for traceability and future evaluation.
-
-### Feedback Loop
-
-Approved actions and subsequent incident outcomes can be stored and used to evaluate system performance and support future model improvement.
-
----
-
-## 8. Machine Learning Approach
-
-Machine Learning is a core component of NEXORA AI.
-
-The system is designed to combine statistical analysis, anomaly detection, and predictive models to identify and estimate operational risks.
-
-### 8.1 Data Analysis
-
-Exploratory Data Analysis (EDA) will be used to understand:
-
-- Incident frequency and distribution.
-- Incident activity patterns.
-- Service-related trends.
-- Workload distribution.
-- Historical operational behavior.
-
-### 8.2 Anomaly Detection
-
-The initial approach combines analytical rules with an anomaly detection model.
-
-Its purpose is to identify unusual operational patterns that may indicate emerging risks.
-
-### 8.3 Risk Classification
-
-Operational incidents will be categorized into:
-
-- Low Risk
-- Medium Risk
-- High Risk
-
-Risk classification will be based on validated operational indicators and the selected modeling approach.
-
-### 8.4 SLA Delay Estimation
-
-The system will investigate the feasibility of estimating potential SLA delays using historical operational records.
-
-This capability will only be implemented if the dataset contains sufficient and reliable information to define and evaluate the prediction target.
-
-### 8.5 Model Evaluation
-
-Models will be evaluated using appropriate metrics depending on the selected task.
-
-**Classification:**
-- Precision
-- Recall
-- F1-Score
-- ROC-AUC (when applicable)
-
-**Regression:**
-- Mean Absolute Error (MAE)
-- Root Mean Squared Error (RMSE)
-
-**Anomaly Detection:**
-- Appropriate anomaly detection evaluation methods based on available labels and validation data.
-
----
-
-## 9. Dataset and Data Sources
-
-NEXORA AI uses operational event logs from the **BPI Challenge 2013** and the existing incident/change/interaction CSV files in the repository. The BPI 2013 XES files are event logs: each trace represents a case, and each event records an activity and its attributes at a point in the process.
-
-### BPI Challenge 2013 — Event Logs
-
-The following compressed XES logs are provided for the project:
-
-| File | Traces (Cases) | Events | Process |
+| Project | NEXORA AI |
+| Domain | IT incident and service operations |
+| Core concept | Multi-Agent AI for operational risk analysis |
+| Data | Existing IT operations CSV files and BPI Challenge 2013 XES event logs |
+| Main capabilities targeted | Data analysis, risk-signal detection, prediction, investigation, recommendations |
+| Interaction model | Human-supervised decision support |
+| Project stage | Data preparation and MVP development |
+
+## The Problem
+
+IT service environments generate large volumes of incidents, activities, interactions, and change records. These records can be difficult to analyze together, especially when teams need to identify recurring issues, understand how incidents progress, or prioritize operational attention.
+
+NEXORA AI is being developed to address four related challenges:
+
+1. **Fragmented operational information** — useful evidence is spread across different records and event logs.
+2. **Late identification of recurring issues** — patterns may become visible only after repeated incidents or service impact.
+3. **Difficult prioritization** — teams need a consistent way to examine impact, activity, and other risk indicators.
+4. **Limited decision context** — operational recommendations are more useful when accompanied by the evidence behind them.
+
+## Project Goals
+
+- Analyze historical IT incident and process data.
+- Identify recurring activities and unusual operational patterns.
+- Surface potential risk indicators and support incident prioritization.
+- Investigate findings using relevant records and measurable evidence.
+- Explore machine-learning models for risk scoring or classification where a valid target can be defined.
+- Generate clear recommendations that explain their supporting evidence.
+- Coordinate specialized agents through an orchestrated workflow.
+- Keep authorized people responsible for reviewing consequential decisions.
+
+## How NEXORA AI Works
+
+The intended workflow moves from source data to a reviewable operational finding:
+
+```mermaid
+flowchart TD
+    A[Operational Data Sources] --> B[Data Ingestion and Validation]
+    B --> C[Operational Analytics]
+    C --> D[Orchestrator Agent]
+    D --> E[Risk Detection Agent]
+    D --> F[Data Analysis Agent]
+    D --> G[Prediction Agent]
+    E --> H[Decision Support Agent]
+    F --> H
+    G --> H
+    H --> I[Evidence-Based Findings and Recommendations]
+    I --> J[Human Review]
+```
+
+1. **Ingest:** Read operational records and event logs.
+2. **Validate:** Check schema, missing values, timestamps, identifiers, and data quality.
+3. **Analyze:** Explore incident patterns, activity frequency, impact, and process behavior.
+4. **Coordinate:** The Orchestrator assigns relevant tasks to specialist agents.
+5. **Assess:** Analytical and ML components return findings or predictions when supported by data.
+6. **Recommend:** The Decision Support component prepares recommendations with supporting evidence.
+7. **Review:** A human user evaluates the findings before any consequential action.
+
+## Multi-Agent Design
+
+The following roles describe the **target architecture**. Their presence in this design does not imply that every agent has already been implemented.
+
+| Agent | Responsibility | Expected output |
+|---|---|---|
+| **Orchestrator Agent** | Coordinates the investigation, selects specialist tasks, and combines their results. | Structured investigation result |
+| **Risk Detection Agent** | Looks for unusual activity, repeated incidents, and potential operational warning signals. | Risk indicators and alerts |
+| **Data Analysis Agent** | Examines historical records, distributions, and relationships relevant to an issue. | Evidence and analytical summary |
+| **Prediction Agent** | Runs validated ML models for supported prediction tasks. | Model prediction, score, and relevant features |
+| **Decision Support Agent** | Turns findings into prioritized, evidence-linked recommendations. | Recommendation with rationale and evidence |
+
+### Agent design principles
+
+- Agents should exchange structured outputs rather than relying on unverified free-form claims.
+- Predictions must be distinguishable from observations and recommendations.
+- The system should retain the source records or measurements supporting a finding.
+- The Orchestrator should handle missing results and agent failures explicitly.
+- Human approval is required before sensitive operational actions.
+
+## Data Sources
+
+NEXORA AI currently includes two groups of source data. They should be profiled independently before attempting any cross-source integration.
+
+### 1. BPI Challenge 2013 — XES Event Logs
+
+The repository contains three compressed XES event logs. In an event log, a **trace** represents a case and each **event** represents an activity recorded for that case.
+
+| File | Traces / Cases | Events | Process |
 |---|---:|---:|---|
 | `BPI_Challenge_2013_incidents.xes.gz` | 7,554 | 65,533 | Incident management |
 | `BPI_Challenge_2013_open_problems.xes.gz` | 819 | 2,351 | Open problem management |
 | `BPI_Challenge_2013_closed_problems.xes.gz` | 1,487 | 6,660 | Closed problem management |
 | **Total** | **9,860** | **74,544** | — |
 
-The event logs contain attributes such as case identifiers, activity names, timestamps, lifecycle transitions, impact, products, resources, organizational groups, countries, and (where available) roles.
+The logs include event attributes such as:
 
-Expected repository locations:
+- `concept:name` — recorded activity name.
+- `time:timestamp` — event timestamp.
+- `lifecycle:transition` — lifecycle or process transition.
+- `impact` — recorded impact category.
+- `product` — product identifier.
+- `org:resource`, `org:group`, `org:role` — resource and organizational attributes.
+- Country and organization-related attributes.
 
-```text
-data/
-├── bpi2013/
-│   ├── BPI_Challenge_2013_incidents.xes.gz
-│   ├── BPI_Challenge_2013_open_problems.xes.gz
-│   ├── BPI_Challenge_2013_closed_problems.xes.gz
-│   └── README.md
-├── processed/
-└── (existing CSV source files)
-```
+Attribute availability can vary between events and logs. For example, role information is not populated for every event.
 
-### Existing CSV Sources
+The original compressed files are stored under `data/bpi2013/`.
 
-| Dataset File | Purpose |
+### 2. Existing CSV Sources
+
+| File | Data area |
 |---|---|
-| `Detail_Incident.csv` | Incident records and attributes. |
-| `Detail_Incident_Activity (1).csv` | Activities associated with incidents. |
-| `Detail_Interaction.csv` | Service interaction records. |
-| `Detail_Change.csv` | Change-management records. |
+| `data/Detail_Incident.csv` | Incident records |
+| `data/Detail_Incident_Activity (1).csv` | Incident activity records |
+| `data/Detail_Interaction.csv` | Service interaction records |
+| `data/Detail_Change.csv` | Change-management records |
 
-### Data Integration Strategy
+### Data integration rules
 
-The BPI 2013 event logs and the existing CSV sources must first be profiled independently. They represent different source files and may have different identifiers, schemas, and process scopes. They must **not** be concatenated or joined blindly.
+The XES logs and CSV files are separate source datasets. Do not concatenate or join them simply because they relate to IT operations. Before integration, validate:
 
-Integration will only be performed after confirming compatible case identifiers, field meanings, time zones, and relationship keys. The XES event logs can independently support process analysis, lifecycle analysis, activity-frequency analysis, and operational pattern discovery.
+- Case and record identifiers, including uniqueness and matching rules.
+- Field definitions and whether similarly named fields mean the same thing.
+- Timestamp formats, offsets, and event ordering.
+- Missing values, duplicates, and inconsistent categories.
+- Whether a reliable target label exists for the intended ML task.
 
-### Data Validation and Modeling Readiness
+SLA-breach prediction or delay estimation will only be considered if the source data supports a defensible target and evaluation method.
 
-Before predictive modeling, inspect:
+## Analytics and Machine Learning
 
-- Available features, event attributes, and field definitions.
-- Missing values, duplicate events, and data quality.
-- Timestamp formats, time zones, and event ordering.
-- Case identifiers and relationships across source files.
-- Impact values and possible prediction targets.
-- Whether SLA targets and reliable outcome labels actually exist.
+The project will use data analysis and ML only where the available data supports the task.
 
-SLA-breach prediction or delay estimation must not be claimed until a valid target can be derived and evaluated. The included XES inspection script produces structural summaries and optional flattened event CSV files.
+| Area | Intended analysis |
+|---|---|
+| Exploratory Data Analysis | Incident frequency, impact distribution, activity patterns, and resource/group distributions |
+| Process analysis | Case progression, event sequences, lifecycle transitions, and case duration where derivable |
+| Risk-signal detection | Rule-based indicators and, if appropriate, anomaly-detection methods |
+| Risk classification | Classification only after defining and validating a meaningful target |
+| Prediction | A supervised model only when labels, features, and evaluation design are suitable |
+| Explainability | Present the measurable factors and records that support a model output |
 
-### Supplementary Data Source
+Possible evaluation metrics will depend on the task:
 
-**BPI Challenge 2014** may be retained as a separate source if its files and schema are confirmed. **BPI Challenge 2013** is now included as an additional event-log source; the two challenge datasets should remain distinguishable in experiments and reporting.
----
+- **Classification:** precision, recall, F1-score, and ROC-AUC where appropriate.
+- **Regression:** MAE and RMSE.
+- **Anomaly detection:** validation against reviewed examples or suitable labels, where available.
+- **Agent workflow:** task completion, evidence traceability, failure handling, and consistency.
 
-## 10. Technology Stack
+No model accuracy or predictive performance is claimed until experiments have been run and documented.
 
-The following technologies form the proposed implementation stack.
+## Technology Stack
 
-| Category | Technology | Purpose |
+The planned stack is shown below. Actual dependencies and implemented components should be checked against the code as development progresses.
+
+| Layer | Technology | Purpose |
 |---|---|---|
-| Programming | Python | Backend, data processing, agents, and ML. |
-| Frontend | React + TypeScript | Interactive operational dashboard. |
-| Backend | FastAPI | API development and application services. |
-| Agent Framework | LangGraph | Stateful multi-agent orchestration. |
-| LLM | GPT-based LLM API | Reasoning, planning, and natural-language explanations. |
-| Machine Learning | Scikit-learn / XGBoost | Anomaly detection, risk scoring, and prediction. |
-| Data Processing | Pandas / NumPy | Data cleaning and analytical operations. |
-| Database | PostgreSQL | Structured operational data and system records. |
-| Deployment | Docker | Reproducible application packaging and deployment. |
+| Programming | Python | Data processing, analytics, ML, and agent logic |
+| Data analysis | Pandas, NumPy | Data preparation and analysis |
+| Machine Learning | Scikit-learn | Baseline ML models and evaluation |
+| Agent orchestration | LangGraph | Stateful coordination of specialist agents |
+| API | FastAPI, Uvicorn | Backend API |
+| LLM integration | Configured LLM provider | Natural-language reasoning and explanations |
+| Frontend | React, TypeScript | Planned dashboard interface |
+| Database | PostgreSQL | Planned structured persistence |
+| Testing | Pytest | Automated tests |
+| Deployment | Docker | Planned packaging and deployment |
 
-### Architecture Components
+A vector database is not a required part of the initial data-inspection workflow. It should only be added if a concrete retrieval use case requires it.
 
-- **Frontend Layer:** Provides dashboards, incident selection, alerts, and review interfaces.
-- **Backend Layer:** Handles requests, data access, and communication between system components.
-- **Agent Layer:** Coordinates specialized agents through LangGraph.
-- **LLM Layer:** Supports reasoning, planning, and natural-language explanations.
-- **Machine Learning Layer:** Produces anomaly detection and predictive outputs.
-- **Data Tools:** Enable operational analysis using Python, Pandas, and SQL.
-- **Database Layer:** Stores operational records, predictions, decisions, and audit information.
-
-External integrations such as email and ticket-management APIs may be considered in later development stages.
-
-A vector database is optional and will only be introduced if document retrieval becomes a required feature.
-
----
-
-## 11. Human-in-the-Loop
-
-NEXORA AI is designed as a human-supervised decision-support system.
-
-Although AI agents can analyze operational data and prepare recommendations, sensitive operational actions must remain under authorized human control.
-
-### Automated by NEXORA AI
-- Monitoring operational records.
-- Detecting anomalies.
-- Generating alerts.
-- Analyzing incidents.
-- Preparing recommendations.
-- Generating reports.
-
-### Requires Human Approval
-- Critical service changes.
-- Sensitive escalations.
-- High-impact operational actions.
-- Final authorization of recommendations.
-
-This approach aims to maintain accountability, transparency, and control over operational decisions.
-
----
-
-## 12. Security and Responsible AI
-
-Security and responsible AI are important considerations in the design of NEXORA AI.
-
-The proposed enterprise architecture includes:
-
-- **Authentication:** Restrict access to authorized users.
-- **Role-Based Access Control:** Apply permissions according to user roles.
-- **Audit Logging:** Maintain records of decisions and important system activities.
-- **Human Approval Gates:** Prevent unauthorized execution of sensitive actions.
-- **Controlled Tool Access:** Limit external integrations according to assigned permissions.
-- **Explainability:** Provide supporting evidence for generated recommendations.
-
-These controls are part of the proposed architecture and will be implemented and evaluated as the system develops.
-
----
-
-## 13. Project Structure
-
-The repository currently contains project documentation, the existing CSV data sources, and the BPI 2013 event-log source directory. The following structure describes the current data additions and the planned implementation modules.
+## Repository Structure
 
 ```text
 NEXORA-AI/
-│
-├── README.md
-├── requirements.txt
-├── .gitignore
-├── .github/
-│   └── copilot-instructions.md
 ├── .DOCS/
 │   ├── NEXORA AI - Project Proposal (1).pdf
 │   └── NEXORA_AI.pptx
+├── .github/
+│   └── copilot-instructions.md
 ├── data/
 │   ├── bpi2013/
 │   │   ├── BPI_Challenge_2013_incidents.xes.gz
 │   │   ├── BPI_Challenge_2013_open_problems.xes.gz
 │   │   ├── BPI_Challenge_2013_closed_problems.xes.gz
 │   │   └── README.md
-│   ├── processed/
-│   └── (existing CSV source files)
+│   ├── Detail_Change.csv
+│   ├── Detail_Incident.csv
+│   ├── Detail_Incident_Activity (1).csv
+│   └── Detail_Interaction.csv
 ├── scripts/
 │   └── inspect_xes.py
-├── notebooks/
-├── src/
-│   ├── data/
-│   ├── analytics/
-│   ├── models/
-│   ├── agents/
-│   ├── tools/
-│   ├── workflows/
-│   ├── database/
-│   └── api/
-├── tests/
-└── assets/
+├── requirements.txt
+├── .gitignore
+└── README.md
 ```
 
-The `notebooks/`, `src/`, `tests/`, and `assets/` directories represent planned implementation areas; they should only be described as implemented after their code and tests are added.
----
+As implementation grows, modules for agents, workflows, models, APIs, tests, and frontend assets can be added. They are not shown as existing folders until they are committed to the repository.
 
-## 14. Installation and Setup
+## Getting Started
 
-Installation instructions will be finalized once the initial implementation and dependencies are established.
+### Prerequisites
 
-The planned development environment includes:
+- Python 3.10 or newer.
+- Git.
+- A local clone of this repository.
 
-- Python for the backend, agents, and Machine Learning components.
-- Node.js for the React frontend.
-- PostgreSQL for structured application data.
-- Docker for reproducible deployment.
+### Clone the repository
 
-### Planned Setup Steps
+```bash
+git clone https://github.com/Sad3nwl/NEXORA-AI.git
+cd NEXORA-AI
+```
 
-1. Clone the repository.
-2. Create and activate a Python virtual environment.
-3. Install Python dependencies.
-4. Configure environment variables.
-5. Prepare the dataset.
-6. Initialize the database.
-7. Start the FastAPI backend.
-8. Start the React frontend.
+### Create a virtual environment
 
-Detailed commands and environment configuration will be documented after the initial application is implemented.
+**Windows (PowerShell):**
 
----
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-## 15. Evaluation Strategy
+**macOS / Linux:**
 
-NEXORA AI will be evaluated at both the Machine Learning and system levels.
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
 
-### Machine Learning Evaluation
+### Inspect the BPI 2013 event logs
 
-- Evaluate anomaly detection performance.
-- Measure risk classification performance.
-- Evaluate prediction errors where regression tasks are implemented.
-- Validate model performance on appropriate held-out data.
+The XES inspection script uses the Python standard library, so no third-party package installation is needed for this step.
 
-### Agent Evaluation
+```bash
+python scripts/inspect_xes.py
+```
 
-- Verify correct incident investigation.
-- Check whether recommendations are supported by evidence.
-- Evaluate the consistency of agent outputs.
-- Test workflow execution and error handling.
+To export each event log as a flat CSV and write a JSON summary:
 
-### System Evaluation
+```bash
+python scripts/inspect_xes.py --export-csv
+```
 
-- Test end-to-end incident investigation.
-- Validate data processing and integration.
-- Verify human approval mechanisms.
-- Check audit record generation.
-- Evaluate the quality and usability of dashboard outputs.
+The script reads `*.xes.gz` files from `data/bpi2013/`. By default, it writes the summary and optional CSV exports to `data/processed/bpi2013/`.
 
-Evaluation results and performance metrics will be added after implementation and testing.
+For more details, see [the BPI 2013 data notes](data/bpi2013/README.md).
 
----
+> **Note:** The XES inspection command is the current reproducible entry point. The full multi-agent application, API, dashboard, and database setup instructions will be added when those components are implemented.
 
-## 16. Expected MVP Deliverables
+## Current Implementation Status
 
-The initial Minimum Viable Product (MVP) is expected to include:
+This section distinguishes what is present in the repository from the intended system design.
 
-1. **Operational Risk Dashboard:** Visualize operational incidents and risk levels.
-2. **Automated Incident Alerts:** Highlight detected operational warning signals.
-3. **Risk Classification:** Categorize incidents into Low, Medium, and High.
-4. **Incident Investigation:** Analyze operational records and identify supporting evidence.
-5. **Evidence-Based Recommendations:** Present possible response options.
-6. **Human Approval Workflow:** Support review and authorization of sensitive actions.
-7. **Evaluation Reports:** Document model and system performance.
+| Component | Status |
+|---|---|
+| Project proposal and presentation | Available in `.DOCS/` |
+| Existing operational CSV sources | Available in `data/` |
+| BPI 2013 incident and problem event logs | Available in `data/bpi2013/` |
+| XES structural inspection and optional CSV export | Implemented in `scripts/inspect_xes.py` |
+| Multi-agent orchestration | Planned |
+| Specialist agent implementations | Planned |
+| Trained and evaluated risk model | Not yet documented as implemented |
+| Backend API and dashboard | Planned |
+| Database and deployment | Planned |
 
----
+The project is under active development. This README will be updated as implementation and evaluation results become available.
 
-## 17. Future Enhancements
+## Responsible AI and Limitations
 
-Potential future development directions include:
+NEXORA AI is intended to support operational teams, not to replace their judgment.
 
-- Integration with real-time enterprise monitoring systems.
-- Integration with external ticket-management platforms.
-- Advanced time-series forecasting.
-- Improved incident relationship analysis.
-- Enhanced explainable AI capabilities.
-- More sophisticated agent collaboration.
-- Expanded operational risk coverage.
-- Deployment in additional enterprise environments.
+- **Evidence first:** Findings should reference the records, features, or calculations that support them.
+- **No unsupported predictions:** Do not present a risk score, SLA estimate, or model result unless the target and evaluation are valid.
+- **Human oversight:** Recommendations must not trigger sensitive operational actions without authorized review.
+- **Data protection:** Credentials and secrets must not be committed. Access to sensitive operational data should be controlled.
+- **Data quality:** Missing, inconsistent, or ambiguous fields must be reported rather than silently treated as facts.
+- **Source separation:** Keep source datasets distinguishable unless validated relationships justify integration.
 
-These enhancements depend on the feasibility, available data, and results of the initial MVP.
+## Roadmap
 
----
+- [x] Add BPI Challenge 2013 incident and problem event logs.
+- [x] Document the event-log structure and data handling rules.
+- [x] Add a script to inspect XES logs and optionally export event-level CSV files.
+- [ ] Profile and validate all CSV and XES sources.
+- [ ] Define measurable operational risk indicators and valid prediction targets.
+- [ ] Implement the data-processing and analytics pipeline.
+- [ ] Implement specialist agents and the Orchestrator workflow.
+- [ ] Integrate and evaluate an ML baseline where justified by the data.
+- [ ] Add evidence-based decision support and human review.
+- [ ] Build and test the MVP interface and API.
+- [ ] Document reproducible evaluation results.
 
-## 18. Development Team
+## Team
 
 NEXORA AI is developed as an academic team project by:
 
-| Team Member |
-|---|
-| Sadeen Abdelrahman |
-| Joud Alsawwer |
-| Sara Alnairat |
-| Ruba Albaba |
-| Mariam El-Shahawy |
+- Sadeen Abdelrahman
+- Joud Alsawwer
+- Sara Alnairat
+- Ruba Albaba
+- Mariam El-Shahawy
 
 ---
 
-## Project Vision
+<p align="center">
+  <strong>NEXORA AI</strong><br/>
+  <em>Detect Early. Understand Deeper. Decide Smarter.</em>
+</p>
 
-**NEXORA AI aims to transform enterprise operations from reactive incident handling into proactive, evidence-based operational intelligence.**
-
-By connecting operational data, Machine Learning, and coordinated AI agents, the system seeks to help organizations recognize risks earlier, understand incidents better, and make more informed operational decisions.
-
-**NEXORA AI — Detect Early. Understand Deeper. Decide Smarter.**
-
----
-
-*Academic AI Agent Project | Initial System Design & MVP Development*
+<p align="center">
+  Academic AI Agent Project · IT Operations Risk Intelligence
+</p>
