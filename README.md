@@ -1,123 +1,139 @@
 # NEXORA AI
-### Multi-Agent Intelligence for IT Operations Risk
+### Local Multi-Agent Intelligence for IT Operations Risk
 
 <p align="center">
-  <strong>Detect Early · Investigate Clearly · Predict Responsibly · Recommend with Evidence</strong>
+  <strong>Connect Locally · Detect Early · Investigate Clearly · Recommend with Evidence</strong>
 </p>
 
-NEXORA AI is an academic AI-agent project focused on helping IT operations teams understand operational incidents and identify potential service risks. It brings together operational event data, analytical methods, machine learning, and coordinated AI agents to turn fragmented records into structured findings and human-reviewable recommendations.
+NEXORA AI is an academic multi-agent AI project designed to help IT operations teams identify recurring incidents, investigate operational risks, and make evidence-based decisions.
 
-> **Project principle:** NEXORA AI is an operational risk and decision-support system—not a general-purpose chatbot. Its outputs should be traceable to data and evidence, and consequential actions remain subject to human review.
+**The intended production integration is with the IT monitoring system already used by the company**, such as Zabbix or PRTG. NEXORA is designed to connect to that system from within the company's environment through a local connector and an authorized integration interface. The company does not need to upload its live monitoring data to this GitHub repository.
+
+> **Core principle:** Company operational data stays inside the company's environment. Public or sample datasets in this repository are for development and testing only; they are not a substitute for the company's live monitoring source.
+
+NEXORA AI is an operational risk and decision-support system—not a general-purpose chatbot. It is intended to coordinate specialized agents, provide traceable findings, and keep consequential decisions under human control.
 
 ---
 
 ## Contents
-- [At a Glance](#at-a-glance)
+
+- [Project Overview](#project-overview)
 - [The Problem](#the-problem)
-- [Project Goals](#project-goals)
-- [How NEXORA AI Works](#how-nexora-ai-works)
-- [Multi-Agent Design](#multi-agent-design)
-- [Data Sources](#data-sources)
+- [Proposed Local Integration](#proposed-local-integration)
+- [System Workflow](#system-workflow)
+- [Multi-Agent Architecture](#multi-agent-architecture)
+- [Development and Test Data](#development-and-test-data)
 - [Analytics and Machine Learning](#analytics-and-machine-learning)
+- [Security and Data Protection](#security-and-data-protection)
 - [Technology Stack](#technology-stack)
 - [Repository Structure](#repository-structure)
 - [Getting Started](#getting-started)
-- [Inspecting the BPI 2013 Logs](#inspecting-the-bpi-2013-logs)
 - [Current Implementation Status](#current-implementation-status)
-- [Responsible AI and Limitations](#responsible-ai-and-limitations)
-- [Roadmap](#roadmap)
+- [MVP Development Roadmap](#mvp-development-roadmap)
 - [Team](#team)
 
 ---
 
-## At a Glance
+## Project Overview
 
-| Item | Description |
-|---|---|
-| Project | NEXORA AI |
-| Domain | IT incident and service operations |
-| Core concept | Multi-Agent AI for operational risk analysis |
-| Data | Existing IT operations CSV files and BPI Challenge 2013 XES event logs |
-| Main capabilities targeted | Data analysis, risk-signal detection, prediction, investigation, recommendations |
-| Interaction model | Human-supervised decision support |
-| Project stage | Data preparation and MVP development |
+IT departments already use monitoring platforms to observe infrastructure, services, alerts, and operational events. NEXORA AI is intended to work **alongside the company's existing monitoring platform**, not replace it.
+
+The proposed integration pattern is:
+
+1. The company's monitoring platform (for example, Zabbix or PRTG) continues monitoring its environment.
+2. A NEXORA local connector runs inside the company's network or approved on-premises environment.
+3. The connector retrieves only the monitoring information required for the approved analysis, using the platform's supported API or integration mechanism.
+4. NEXORA's analytics and agents examine the information locally and produce findings, risk indicators, and recommendations.
+5. Authorized IT staff review the results. NEXORA does not independently perform sensitive production changes.
+
+**Zabbix and PRTG are examples of possible monitoring platforms, not integrations already implemented or tested by this repository.** The exact connector depends on the platform, version, configuration, API permissions, and the company's security requirements.
 
 ## The Problem
 
-IT service environments generate large volumes of incidents, activities, interactions, and change records. These records can be difficult to analyze together, especially when teams need to identify recurring issues, understand how incidents progress, or prioritize operational attention.
+IT operations teams may face challenges such as:
 
-NEXORA AI is being developed to address four related challenges:
+- Monitoring alerts and incident context spread across multiple views.
+- Repeated incidents that are difficult to recognize early.
+- Difficulty prioritizing alerts based on impact and historical patterns.
+- Time-consuming investigation of related events.
+- Recommendations that do not clearly show the evidence behind them.
 
-1. **Fragmented operational information** — useful evidence is spread across different records and event logs.
-2. **Late identification of recurring issues** — patterns may become visible only after repeated incidents or service impact.
-3. **Difficult prioritization** — teams need a consistent way to examine impact, activity, and other risk indicators.
-4. **Limited decision context** — operational recommendations are more useful when accompanied by the evidence behind them.
+NEXORA AI aims to turn relevant monitoring events and historical operational context into structured, explainable decision support.
 
-## Project Goals
+## Proposed Local Integration
 
-- Analyze historical IT incident and process data.
-- Identify recurring activities and unusual operational patterns.
-- Surface potential risk indicators and support incident prioritization.
-- Investigate findings using relevant records and measurable evidence.
-- Explore machine-learning models for risk scoring or classification where a valid target can be defined.
-- Generate clear recommendations that explain their supporting evidence.
-- Coordinate specialized agents through an orchestrated workflow.
-- Keep authorized people responsible for reviewing consequential decisions.
-
-## How NEXORA AI Works
-
-The intended workflow moves from source data to a reviewable operational finding:
+### Target architecture
 
 ```mermaid
 flowchart TD
-    A[Operational Data Sources] --> B[Data Ingestion and Validation]
-    B --> C[Operational Analytics]
-    C --> D[Orchestrator Agent]
-    D --> E[Risk Detection Agent]
-    D --> F[Data Analysis Agent]
-    D --> G[Prediction Agent]
-    E --> H[Decision Support Agent]
-    F --> H
-    G --> H
-    H --> I[Evidence-Based Findings and Recommendations]
-    I --> J[Human Review]
+    A[Company IT Environment] --> B[Existing Monitoring Platform]
+    B -->|Authorized local API / integration| C[NEXORA Local Connector]
+    C --> D[Local Validation and Data Processing]
+    D --> E[Analytics and ML Components]
+    E --> F[Multi-Agent Orchestrator]
+    F --> G[Risk Detection Agent]
+    F --> H[Data Analysis Agent]
+    F --> I[Prediction Agent]
+    G --> J[Decision Support Agent]
+    H --> J
+    I --> J
+    J --> K[Local NEXORA Dashboard]
+    K --> L[Authorized IT Staff Review]
 ```
 
-1. **Ingest:** Read operational records and event logs.
-2. **Validate:** Check schema, missing values, timestamps, identifiers, and data quality.
-3. **Analyze:** Explore incident patterns, activity frequency, impact, and process behavior.
-4. **Coordinate:** The Orchestrator assigns relevant tasks to specialist agents.
-5. **Assess:** Analytical and ML components return findings or predictions when supported by data.
-6. **Recommend:** The Decision Support component prepares recommendations with supporting evidence.
-7. **Review:** A human user evaluates the findings before any consequential action.
+### Integration requirements
 
-## Multi-Agent Design
+The connector is intended to:
 
-The following roles describe the **target architecture**. Their presence in this design does not imply that every agent has already been implemented.
+- Operate within the company's network or approved on-premises environment.
+- Use the monitoring platform's supported API or integration interface.
+- Use dedicated, least-privilege credentials; read-only access is preferred for the initial MVP.
+- Retrieve only the fields and event types needed for the selected workflow.
+- Validate incoming data and handle API failures, timeouts, and unavailable monitoring services.
+- Keep company monitoring data, credentials, and operational records out of GitHub.
+
+The connector is a planned component. The repository does not currently claim a working Zabbix or PRTG connection. A real integration must be configured and tested against the company's actual monitoring platform in its approved environment.
+
+## System Workflow
+
+The intended end-to-end MVP workflow is:
+
+1. **Monitor:** The existing company platform collects infrastructure and service monitoring information.
+2. **Connect:** The local connector retrieves authorized alerts or events.
+3. **Validate:** NEXORA checks required fields, timestamps, identifiers, and data quality.
+4. **Analyze:** Analytics components identify patterns, repetitions, and relevant operational context.
+5. **Coordinate:** The Orchestrator delegates investigation tasks to specialist agents.
+6. **Assess:** Agents return structured findings and model outputs where supported by validated data.
+7. **Recommend:** Decision Support produces a prioritized recommendation with supporting evidence.
+8. **Review:** An authorized IT employee reviews the result before any operational action.
+
+## Multi-Agent Architecture
+
+These are the planned agent responsibilities; they should not be interpreted as proof that each agent has already been implemented.
 
 | Agent | Responsibility | Expected output |
 |---|---|---|
-| **Orchestrator Agent** | Coordinates the investigation, selects specialist tasks, and combines their results. | Structured investigation result |
-| **Risk Detection Agent** | Looks for unusual activity, repeated incidents, and potential operational warning signals. | Risk indicators and alerts |
-| **Data Analysis Agent** | Examines historical records, distributions, and relationships relevant to an issue. | Evidence and analytical summary |
-| **Prediction Agent** | Runs validated ML models for supported prediction tasks. | Model prediction, score, and relevant features |
-| **Decision Support Agent** | Turns findings into prioritized, evidence-linked recommendations. | Recommendation with rationale and evidence |
+| **Orchestrator Agent** | Coordinates the workflow and specialist agents. | Structured investigation result |
+| **Risk Detection Agent** | Identifies unusual monitoring patterns, repeated alerts, and possible risk signals. | Risk indicators and alert context |
+| **Data Analysis Agent** | Examines event history and relevant operational relationships. | Evidence and analytical summary |
+| **Prediction Agent** | Runs validated ML models for supported prediction tasks. | Prediction, score, and relevant features |
+| **Decision Support Agent** | Combines evidence and prepares recommendations for human review. | Prioritized recommendation and rationale |
 
 ### Agent design principles
 
-- Agents should exchange structured outputs rather than relying on unverified free-form claims.
-- Predictions must be distinguishable from observations and recommendations.
-- The system should retain the source records or measurements supporting a finding.
-- The Orchestrator should handle missing results and agent failures explicitly.
-- Human approval is required before sensitive operational actions.
+- Use structured inputs and outputs between agents.
+- Distinguish observed monitoring facts from model predictions and generated explanations.
+- Link findings to the source events or measurements that support them.
+- Handle missing data, timeouts, and agent failures explicitly.
+- Require human review before sensitive operational actions.
 
-## Data Sources
+## Development and Test Data
 
-NEXORA AI currently includes two groups of source data. They should be profiled independently before attempting any cross-source integration.
+**The datasets in this repository are for development, inspection, and testing. They are not the live monitoring feed of a company.** In production, the intended source is the company's existing monitoring platform through the local connector described above.
 
-### 1. BPI Challenge 2013 — XES Event Logs
+### BPI Challenge 2013 — XES event logs
 
-The repository contains three compressed XES event logs. In an event log, a **trace** represents a case and each **event** represents an activity recorded for that case.
+The repository includes three compressed event logs from the BPI Challenge 2013:
 
 | File | Traces / Cases | Events | Process |
 |---|---:|---:|---|
@@ -126,21 +142,20 @@ The repository contains three compressed XES event logs. In an event log, a **tr
 | `BPI_Challenge_2013_closed_problems.xes.gz` | 1,487 | 6,660 | Closed problem management |
 | **Total** | **9,860** | **74,544** | — |
 
-The logs include event attributes such as:
+An XES trace represents a case; events represent activities recorded within that case. Available attributes include:
 
-- `concept:name` — recorded activity name.
+- `concept:name` — activity name.
 - `time:timestamp` — event timestamp.
-- `lifecycle:transition` — lifecycle or process transition.
-- `impact` — recorded impact category.
-- `product` — product identifier.
-- `org:resource`, `org:group`, `org:role` — resource and organizational attributes.
-- Country and organization-related attributes.
+- `lifecycle:transition` — lifecycle transition.
+- `impact` — impact category, where available.
+- `product` — product identifier, where available.
+- `org:resource`, `org:group`, and `org:role` — resource and organizational attributes, where available.
 
-Attribute availability can vary between events and logs. For example, role information is not populated for every event.
+Attribute availability varies across events and logs. These historical event logs can support development experiments such as process analysis, event-frequency analysis, and investigation of incident patterns. They are not a real-time monitoring connection.
 
-The original compressed files are stored under `data/bpi2013/`.
+### Other project CSV files
 
-### 2. Existing CSV Sources
+The repository also contains the following project data files:
 
 | File | Data area |
 |---|---|
@@ -149,58 +164,69 @@ The original compressed files are stored under `data/bpi2013/`.
 | `data/Detail_Interaction.csv` | Service interaction records |
 | `data/Detail_Change.csv` | Change-management records |
 
-### Data integration rules
+These files are separate development data sources. Their schemas, provenance, and suitability must be checked before combining them or using them for model training. Do not add real company monitoring exports, credentials, personal information, or confidential operational records to this public repository.
 
-The XES logs and CSV files are separate source datasets. Do not concatenate or join them simply because they relate to IT operations. Before integration, validate:
+### Data validation rules
 
-- Case and record identifiers, including uniqueness and matching rules.
-- Field definitions and whether similarly named fields mean the same thing.
-- Timestamp formats, offsets, and event ordering.
-- Missing values, duplicates, and inconsistent categories.
-- Whether a reliable target label exists for the intended ML task.
+Before joining datasets or training models, validate:
 
-SLA-breach prediction or delay estimation will only be considered if the source data supports a defensible target and evaluation method.
+- Identifiers, uniqueness, and relationship keys.
+- Field definitions and category meanings.
+- Timestamp formats, time zones, and event ordering.
+- Missing values, duplicates, and inconsistent records.
+- Whether the intended prediction target is genuinely supported by the data.
+
+SLA breach prediction or delay estimation must not be claimed unless a defensible target and evaluation method can be established.
 
 ## Analytics and Machine Learning
 
-The project will use data analysis and ML only where the available data supports the task.
+The project aims to combine operational analytics with machine learning where the data supports a meaningful task.
 
-| Area | Intended analysis |
+| Area | Intended approach |
 |---|---|
-| Exploratory Data Analysis | Incident frequency, impact distribution, activity patterns, and resource/group distributions |
-| Process analysis | Case progression, event sequences, lifecycle transitions, and case duration where derivable |
-| Risk-signal detection | Rule-based indicators and, if appropriate, anomaly-detection methods |
-| Risk classification | Classification only after defining and validating a meaningful target |
-| Prediction | A supervised model only when labels, features, and evaluation design are suitable |
-| Explainability | Present the measurable factors and records that support a model output |
+| Exploratory analysis | Incident frequency, impact distribution, event patterns, and resource/group distributions |
+| Process analysis | Case progression, event sequences, lifecycle transitions, and duration where derivable |
+| Risk-signal detection | Transparent rules and suitable anomaly-detection methods |
+| Risk classification | Only after defining and validating a meaningful target |
+| Prediction | Supervised learning only when suitable labels and evaluation data exist |
+| Explainability | Show measurable factors and source events supporting an output |
 
-Possible evaluation metrics will depend on the task:
+Potential evaluation metrics depend on the task: precision, recall, F1-score, ROC-AUC for suitable classification tasks; MAE and RMSE for regression; and reviewed examples or suitable labels for anomaly detection.
 
-- **Classification:** precision, recall, F1-score, and ROC-AUC where appropriate.
-- **Regression:** MAE and RMSE.
-- **Anomaly detection:** validation against reviewed examples or suitable labels, where available.
-- **Agent workflow:** task completion, evidence traceability, failure handling, and consistency.
+No model performance or accuracy is claimed until the experiments have been run and documented.
 
-No model accuracy or predictive performance is claimed until experiments have been run and documented.
+## Security and Data Protection
+
+Keeping company data inside the company environment is a core design requirement, not an optional feature.
+
+- **Local processing:** The intended production connector and analysis pipeline run within the company's approved environment.
+- **No company-data upload:** Live monitoring data must not be uploaded to this GitHub repository.
+- **No external data transfer by default:** Company records must not be sent to an external LLM, cloud service, or third-party endpoint. Any future exception would require explicit company authorization and a separate security review; it is not part of the default design.
+- **Least privilege:** Use dedicated credentials with the minimum permissions required; prefer read-only access for the MVP.
+- **Secret management:** Store credentials in approved local secret storage or environment configuration, never in source code or Git.
+- **Access control and auditability:** Restrict dashboard and connector access and record relevant system activity.
+- **Human approval:** Do not execute high-impact operational changes automatically.
+
+These are design requirements. They must be implemented and verified as part of the MVP; this README does not claim that all controls are already active.
 
 ## Technology Stack
 
-The planned stack is shown below. Actual dependencies and implemented components should be checked against the code as development progresses.
+The following is the proposed stack. Each component's implementation status is tracked separately below.
 
 | Layer | Technology | Purpose |
 |---|---|---|
-| Programming | Python | Data processing, analytics, ML, and agent logic |
+| Programming | Python | Data processing, analytics, ML, and connector logic |
 | Data analysis | Pandas, NumPy | Data preparation and analysis |
-| Machine Learning | Scikit-learn | Baseline ML models and evaluation |
+| Machine Learning | Scikit-learn | Baseline models and evaluation |
 | Agent orchestration | LangGraph | Stateful coordination of specialist agents |
-| API | FastAPI, Uvicorn | Backend API |
-| LLM integration | Configured LLM provider | Natural-language reasoning and explanations |
-| Frontend | React, TypeScript | Planned dashboard interface |
-| Database | PostgreSQL | Planned structured persistence |
+| Backend API | FastAPI, Uvicorn | Local application API |
+| Monitoring integration | Zabbix or PRTG API / supported integration | Planned connection to the company's existing platform |
+| Frontend | React, TypeScript | Planned dashboard |
+| Database | PostgreSQL | Planned local persistence, if required |
 | Testing | Pytest | Automated tests |
-| Deployment | Docker | Planned packaging and deployment |
+| Packaging | Docker | Possible deployment option, subject to company environment |
 
-A vector database is not a required part of the initial data-inspection workflow. It should only be added if a concrete retrieval use case requires it.
+The exact monitoring integration and deployment approach will be selected after confirming the company's platform, version, network architecture, and security policies. A vector database is not required unless a specific retrieval use case justifies it.
 
 ## Repository Structure
 
@@ -228,15 +254,14 @@ NEXORA-AI/
 └── README.md
 ```
 
-As implementation grows, modules for agents, workflows, models, APIs, tests, and frontend assets can be added. They are not shown as existing folders until they are committed to the repository.
+Agent, connector, API, dashboard, model, and test modules will be added as they are implemented. They are not listed as existing directories yet.
 
 ## Getting Started
 
-### Prerequisites
+### Requirements
 
 - Python 3.10 or newer.
 - Git.
-- A local clone of this repository.
 
 ### Clone the repository
 
@@ -247,7 +272,7 @@ cd NEXORA-AI
 
 ### Create a virtual environment
 
-**Windows (PowerShell):**
+**Windows PowerShell:**
 
 ```powershell
 py -3.11 -m venv .venv
@@ -263,66 +288,54 @@ source .venv/bin/activate
 
 ### Inspect the BPI 2013 event logs
 
-The XES inspection script uses the Python standard library, so no third-party package installation is needed for this step.
+The current XES inspection script uses the Python standard library:
 
 ```bash
 python scripts/inspect_xes.py
 ```
 
-To export each event log as a flat CSV and write a JSON summary:
+To export event-level CSV files and a JSON summary:
 
 ```bash
 python scripts/inspect_xes.py --export-csv
 ```
 
-The script reads `*.xes.gz` files from `data/bpi2013/`. By default, it writes the summary and optional CSV exports to `data/processed/bpi2013/`.
+The script reads `*.xes.gz` files from `data/bpi2013/` and writes its outputs under `data/processed/bpi2013/` by default.
 
-For more details, see [the BPI 2013 data notes](data/bpi2013/README.md).
-
-> **Note:** The XES inspection command is the current reproducible entry point. The full multi-agent application, API, dashboard, and database setup instructions will be added when those components are implemented.
+> **Current entry point:** XES inspection is the reproducible workflow currently available in the repository. The local monitoring connector and full multi-agent application are planned and require implementation and testing.
 
 ## Current Implementation Status
 
-This section distinguishes what is present in the repository from the intended system design.
+This table separates existing repository contents from planned capabilities.
 
 | Component | Status |
 |---|---|
 | Project proposal and presentation | Available in `.DOCS/` |
-| Existing operational CSV sources | Available in `data/` |
-| BPI 2013 incident and problem event logs | Available in `data/bpi2013/` |
-| XES structural inspection and optional CSV export | Implemented in `scripts/inspect_xes.py` |
-| Multi-agent orchestration | Planned |
-| Specialist agent implementations | Planned |
+| BPI Challenge 2013 sample event logs | Available in `data/bpi2013/` |
+| Project CSV files | Available in `data/` |
+| XES inspection and optional CSV export | Implemented in `scripts/inspect_xes.py` |
+| Local monitoring connector | Planned; not yet claimed as implemented |
+| Zabbix integration | Not yet implemented or verified |
+| PRTG integration | Not yet implemented or verified |
+| Multi-agent orchestration and specialist agents | Planned |
 | Trained and evaluated risk model | Not yet documented as implemented |
-| Backend API and dashboard | Planned |
-| Database and deployment | Planned |
+| Local API and dashboard | Planned |
+| Production security controls | Design requirements; implementation and verification pending |
 
-The project is under active development. This README will be updated as implementation and evaluation results become available.
+## MVP Development Roadmap
 
-## Responsible AI and Limitations
-
-NEXORA AI is intended to support operational teams, not to replace their judgment.
-
-- **Evidence first:** Findings should reference the records, features, or calculations that support them.
-- **No unsupported predictions:** Do not present a risk score, SLA estimate, or model result unless the target and evaluation are valid.
-- **Human oversight:** Recommendations must not trigger sensitive operational actions without authorized review.
-- **Data protection:** Credentials and secrets must not be committed. Access to sensitive operational data should be controlled.
-- **Data quality:** Missing, inconsistent, or ambiguous fields must be reported rather than silently treated as facts.
-- **Source separation:** Keep source datasets distinguishable unless validated relationships justify integration.
-
-## Roadmap
-
-- [x] Add BPI Challenge 2013 incident and problem event logs.
-- [x] Document the event-log structure and data handling rules.
+- [x] Add BPI Challenge 2013 event logs for development and testing.
 - [x] Add a script to inspect XES logs and optionally export event-level CSV files.
-- [ ] Profile and validate all CSV and XES sources.
-- [ ] Define measurable operational risk indicators and valid prediction targets.
-- [ ] Implement the data-processing and analytics pipeline.
-- [ ] Implement specialist agents and the Orchestrator workflow.
-- [ ] Integrate and evaluate an ML baseline where justified by the data.
-- [ ] Add evidence-based decision support and human review.
-- [ ] Build and test the MVP interface and API.
-- [ ] Document reproducible evaluation results.
+- [x] Document the intended local-monitoring integration principle.
+- [ ] Confirm the company's monitoring platform, version, and approved integration method.
+- [ ] Implement a local, read-only connector for the selected monitoring platform.
+- [ ] Add input validation, authentication, timeout handling, and connector error recovery.
+- [ ] Define a complete MVP workflow using monitoring events or the development sample data.
+- [ ] Implement the Orchestrator and specialist agent components.
+- [ ] Implement and evaluate an ML baseline where justified by the data.
+- [ ] Produce evidence-linked recommendations and a human-review step.
+- [ ] Test the end-to-end workflow and document limitations.
+- [ ] Add a local dashboard/API if required by the MVP scope.
 
 ## Team
 
@@ -338,7 +351,7 @@ NEXORA AI is developed as an academic team project by:
 
 <p align="center">
   <strong>NEXORA AI</strong><br/>
-  <em>Detect Early. Understand Deeper. Decide Smarter.</em>
+  <em>Connect Locally. Detect Early. Decide with Evidence.</em>
 </p>
 
 <p align="center">
