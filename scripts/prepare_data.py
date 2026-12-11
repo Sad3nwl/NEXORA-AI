@@ -73,9 +73,9 @@ COMMON_COLUMNS = [
 ]
 
 
-def read_source_csv(path: Path) -> pd.DataFrame:
-    """Read a semicolon-delimited BPI 2014 CSV without coercing source values."""
-    return pd.read_csv(
+def read_source_csv(path: Path) -> tuple[pd.DataFrame, dict[str, int]]:
+    """Read a BPI 2014 CSV and remove only completely empty rows/columns."""
+    frame = pd.read_csv(
         path,
         sep=";",
         dtype=str,
@@ -84,6 +84,29 @@ def read_source_csv(path: Path) -> pd.DataFrame:
         skip_blank_lines=True,
         on_bad_lines="warn",
     )
+
+    original_rows, original_columns = frame.shape
+    # Remove export artifacts such as Unnamed columns only when they are empty.
+    empty_columns = [
+        column for column in frame.columns
+        if frame[column].astype(str).str.strip().eq("").all()
+    ]
+    frame = frame.drop(columns=empty_columns)
+
+    # Remove rows only when every remaining source field is empty.
+    empty_rows = frame.astype(str).apply(
+        lambda column: column.str.strip().eq("")
+    ).all(axis=1)
+    removed_rows = int(empty_rows.sum())
+    frame = frame.loc[~empty_rows].reset_index(drop=True)
+
+    cleanup = {
+        "removed_empty_rows": removed_rows,
+        "removed_empty_columns": len(empty_columns),
+        "original_rows": int(original_rows),
+        "original_columns": int(original_columns),
+    }
+    return frame, cleanup
 
 
 def normalize_table(
@@ -138,7 +161,7 @@ def prepare_bpi2014(data_dir: Path, output_dir: Path) -> list[dict[str, Any]]:
             })
             continue
 
-        frame = read_source_csv(source_path)
+        frame, cleanup = read_source_csv(source_path)
         normalized = normalize_table(
             frame, "BPI_2014", filename, mapping
         )
@@ -151,6 +174,7 @@ def prepare_bpi2014(data_dir: Path, output_dir: Path) -> list[dict[str, Any]]:
             "source_file": filename,
             "output_file": str(output_path),
             "status": "processed",
+            "cleanup": cleanup,
             "quality": inspect_frame(frame),
             "source_columns": [str(column) for column in frame.columns],
         })
