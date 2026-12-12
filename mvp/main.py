@@ -7,7 +7,7 @@ from mvp.services.data_loader import (
     load_bpi2013_event_logs,
     validate_incident_activity_link,
 )
-from mvp.agents.data_analysis_agent import analyze_bpi2014
+from mvp.agents.data_analysis_agent import analyze_bpi2014\nfrom mvp.agents.risk_detection_agent import detect_incident_risks
 
 
 def main() -> None:
@@ -46,6 +46,18 @@ def main() -> None:
     for label, count in analysis["top_activity_types"]:
         print(f"      {label}: {count:,}")
     print(f"  - Unmatched activity Incident IDs: {analysis['link_validation']['activity_ids_without_incident_match']:,}")
+
+    print("\nBPI 2014 risk screening (rule-based MVP)")
+    risk_report = detect_incident_risks(incidents)
+    print(f"  - Incidents assessed: {risk_report['total_assessed']:,}")
+    print("  - Risk distribution:")
+    for level, count in risk_report["risk_distribution"].items():
+        print(f"      {level}: {count:,}")
+    print(f"  - Reassignment 95th-percentile threshold: {risk_report['reassignment_95th_percentile']}")
+    print("  - Top risk cases:")
+    for item in risk_report["top_risk_incidents"][:5]:
+        reasons = "; ".join(item["evidence"])
+        print(f"      {item['incident_id']} | {item['risk_level']} | {reasons}")
 
     print("\nBPI Challenge 2013")
     event_logs = load_bpi2013_event_logs()
