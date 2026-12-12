@@ -24,6 +24,29 @@ def main() -> None:
     for label, value in link_report.items():
         print(f"  - {label}: {value:,}")
 
+    print("\nBPI 2014 initial analysis")
+    analysis = analyze_bpi2014(incidents, activities)
+    print(f"  - Unique incidents analyzed: {analysis['incident_count']:,}")
+    print(f"  - High-priority incidents: {analysis['high_priority_incidents']:,}")
+    print(f"  - High-impact incidents: {analysis['high_impact_incidents']:,}")
+    print(f"  - High-urgency incidents: {analysis['high_urgency_incidents']:,}")
+    print("  - Priority distribution:")
+    for label, count in analysis["priority_distribution"]:
+        print(f"      {label}: {count:,}")
+    print("  - Impact distribution:")
+    for label, count in analysis["impact_distribution"]:
+        print(f"      {label}: {count:,}")
+    print("  - Urgency distribution:")
+    for label, count in analysis["urgency_distribution"]:
+        print(f"      {label}: {count:,}")
+    print("  - Top assignment groups:")
+    for label, count in analysis["top_assignment_groups"]:
+        print(f"      {label}: {count:,}")
+    print("  - Top activity types:")
+    for label, count in analysis["top_activity_types"]:
+        print(f"      {label}: {count:,}")
+    print(f"  - Unmatched activity Incident IDs: {analysis['link_validation']['activity_ids_without_incident_match']:,}")
+
     print("\nBPI Challenge 2013")
     event_logs = load_bpi2013_event_logs()
     for log_name, frame in event_logs.items():
