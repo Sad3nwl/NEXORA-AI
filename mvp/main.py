@@ -7,6 +7,7 @@ from mvp.services.data_loader import (
     load_bpi2013_event_logs,
     validate_incident_activity_link,
 )
+from mvp.agents.data_analysis_agent import analyze_bpi2014
 
 
 def main() -> None:
