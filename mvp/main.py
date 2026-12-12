@@ -28,9 +28,9 @@ def main() -> None:
     print("\nBPI 2014 initial analysis")
     analysis = analyze_bpi2014(incidents, activities)
     print(f"  - Unique incidents analyzed: {analysis['incident_count']:,}")
-    print(f"  - High-priority incidents: {analysis['high_priority_incidents']:,}")
-    print(f"  - High-impact incidents: {analysis['high_impact_incidents']:,}")
-    print(f"  - High-urgency incidents: {analysis['high_urgency_incidents']:,}")
+    print(f"  - Priority code 1 incidents: {analysis['high_priority_incidents']:,}")
+    print(f"  - Impact code 1 incidents: {analysis['high_impact_incidents']:,}")
+    print(f"  - Urgency code 1 incidents: {analysis['high_urgency_incidents']:,}")
     print("  - Priority distribution:")
     for label, count in analysis["priority_distribution"]:
         print(f"      {label}: {count:,}")
@@ -40,7 +40,7 @@ def main() -> None:
     print("  - Urgency distribution:")
     for label, count in analysis["urgency_distribution"]:
         print(f"      {label}: {count:,}")
-    print("  - Top assignment groups:")
+    print("  - Top assignment groups (activity-record counts, not incident counts):")
     for label, count in analysis["top_assignment_groups"]:
         print(f"      {label}: {count:,}")
     print("  - Top activity types:")
