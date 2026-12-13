@@ -29,6 +29,7 @@ def main() -> None:
     analysis = workflow["analysis"]
     supporting = workflow["supporting_analysis"]
     risk_report = workflow["risk_report"]
+    anomaly_report = workflow["anomaly_report"]
     decision_report = workflow["decision_report"]
 
     print("\nBPI Challenge 2014 | Source tables")
@@ -63,16 +64,30 @@ def main() -> None:
     _print_distribution("Change types", supporting["change_type_distribution"])
     print("  - Source tables remain independent; no unsupported joins are performed.")
 
-    print("\nBPI 2014 risk screening (rule-based baseline; not trained ML)")
+    print("\nBPI 2014 risk screening (rule-based baseline)")
     print(f"  - Incidents assessed: {risk_report['total_assessed']:,}")
     print("  - Risk distribution:")
     for level, count in risk_report["risk_distribution"].items():
         print(f"      {level}: {count:,}")
     print(f"  - Reassignment 95th-percentile threshold: {risk_report['reassignment_95th_percentile']}")
-    print("  - Top risk cases:")
+    print("  - Top rule-based risk cases:")
     for item in risk_report["top_risk_incidents"][:5]:
         reasons = "; ".join(item["evidence"])
         print(f"      {item['incident_id']} | {item['risk_level']} | {reasons}")
+
+    print("\nBPI 2014 anomaly detection (Isolation Forest | unsupervised ML)")
+    print(f"  - Incidents assessed: {anomaly_report['total_assessed']:,}")
+    print(f"  - Anomalies flagged: {anomaly_report['anomaly_count']:,}")
+    print(f"  - Normal-pattern records: {anomaly_report['normal_count']:,}")
+    print(f"  - Anomaly rate: {anomaly_report['anomaly_rate']:.2%}")
+    print(f"  - Features used: {', '.join(anomaly_report['features_used'])}")
+    print("  - Highest anomaly-score cases:")
+    for item in anomaly_report["top_anomalies"][:5]:
+        print(
+            f"      {item['incident_id']} | anomaly={item['is_anomaly']} | "
+            f"score={item['anomaly_score']:.6f}"
+        )
+    print("  - Anomaly scores are not probabilities or SLA-breach predictions.")
 
     print("\nDecision Support recommendations (human approval required)")
     print(f"  - Recommendations generated: {decision_report['recommendation_count']:,}")
@@ -85,7 +100,6 @@ def main() -> None:
         print(f"        Reason: {recommendation['rationale']}")
         print("        Status: NOT_EXECUTED | Human approval required")
 
-    # The approval gate records the operator's choice; it does not change a live ticket.
     if decision_report["recommendations"]:
         selected = decision_report["recommendations"][0]
         print("\nHuman approval demo (approved actions enter a local escalation queue)")
@@ -105,10 +119,7 @@ def main() -> None:
                 try:
                     action_record = execute_approved_action(audit_record, queue_path)
                     action_audit = write_audit_event(
-                        {
-                            "event_type": "ACTION_EXECUTION",
-                            **action_record,
-                        },
+                        {"event_type": "ACTION_EXECUTION", **action_record},
                         audit_path,
                     )
                     duplicate_note = " (existing task; duplicate prevented)" if action_record.get("duplicate") else ""
