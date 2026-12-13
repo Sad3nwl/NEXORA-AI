@@ -21,7 +21,7 @@ implementation deliberately does not perform unsupported cross-table joins.
 
 ## Current MVP workflow
 
-1. The dedicated Python Orchestrator loads and validates all four BPI 2014 tables.
+1. The LangGraph Orchestrator runs the existing Python workflow as a graph node and preserves stage-level failure context. The Python pipeline loads and validates all four BPI 2014 tables.
 2. Data Analysis summarizes incident, activity, interaction, and change records.
 3. Rule-based Risk Detection screens incidents using transparent evidence.
 4. ML Anomaly Detection applies an unsupervised Isolation Forest baseline to
@@ -33,8 +33,9 @@ implementation deliberately does not perform unsupported cross-table joins.
    task to the local `mvp/actions/escalation_queue.jsonl` queue.
 9. A second audit event records the action result. Repeated requests for the
    same incident/action are deduplicated.
-10. The Streamlit dashboard presents the workflow results and provides an
-    explicit human approval/rejection interface.
+10. An evidence-grounded LLM explanation node can explain the existing rule-based recommendations using the supplied evidence. It cannot change risk levels, choose a different executable action, approve a decision, or execute an action.
+11. The Streamlit dashboard presents the graph workflow results and provides an explicit human approval/rejection interface.
+12. A FastAPI backend exposes health, workflow, and human decision endpoints.
 
 The Orchestrator reports the exact stage that fails and which earlier stages
 completed. Human approval remains outside the Orchestrator so the workflow can
@@ -77,15 +78,25 @@ output is an additional signal, not a replacement for the rule-based risk level.
 
 ## API and integration status
 
-The current MVP does **not** call an external LLM API or external ITSM API.
-FastAPI, Uvicorn, and LangGraph are listed as planned dependencies only; the
-current dashboard is Streamlit and the current Orchestrator is implemented in
-Python. Isolation Forest from scikit-learn is the ML model used in the MVP.
+The MVP uses LangGraph to orchestrate the existing Python analysis pipeline and FastAPI to expose workflow and human-decision endpoints. The optional OpenAI Responses API integration produces evidence-grounded explanations. Set `OPENAI_API_KEY` in a local `.env` file to enable it; without a key or if the API fails, the system falls back to the deterministic rule-based rationale. Isolation Forest from scikit-learn is the ML model used in the MVP.
 
 **Safety boundary:** Only explicitly approved, allowlisted recommendations can
 enter the local queue. Rejected or pending decisions cannot execute. This is a
 local MVP action only; it does not create or modify a ticket in an external ITSM
 system. Queue failures are reported and recorded as failed execution events.
+
+## Run the API backend
+
+From the repository root:
+
+```bash
+python -m pip install -r requirements.txt
+uvicorn mvp.api:app --reload
+```
+
+Open `http://127.0.0.1:8000/docs` for interactive API documentation. The API provides `GET /health`, `GET /workflow`, and `POST /decisions/{incident_id}`. The decision endpoint requires an explicit `approve` or `reject` value and reviewer name. Approval can only enqueue allowlisted actions in the local queue; it never modifies an external ITSM system.
+
+To enable LLM explanations, copy `.env.example` to `.env` and add your own OpenAI API key locally. Never commit `.env`. The default model can be overridden with `OPENAI_MODEL`. API failures are handled with a deterministic explanation fallback.
 
 ## Run tests and CLI
 
@@ -105,9 +116,9 @@ intended to be recreated locally and may be excluded from Git.
 
 - Validate anomaly rankings with domain experts and, if available, labeled
   incident outcomes; do not interpret anomaly scores as probabilities.
-- Connect the local escalation queue to a real ITSM API only if authorized;
-  retain approval controls and audit logging.
-- Expand stage-level recovery tests and audit coverage.
+- Connect the local escalation queue to a real ITSM API only if authorized; retain approval controls and audit logging.
+- Add authentication and authorization before exposing the API beyond localhost or a trusted environment.
+- Expand model evaluation with expert-reviewed outcomes and broaden integration tests.
 - Prepare the required demo video and brief progress report.
 
 BPI Challenge 2013 is not part of this core BPI 2014 MVP workflow.
