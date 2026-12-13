@@ -10,6 +10,9 @@ from mvp.services.data_loader import (
 from mvp.agents.data_analysis_agent import analyze_bpi2014
 from mvp.agents.risk_detection_agent import detect_incident_risks
 from mvp.agents.decision_support_agent import generate_decision_support
+from mvp.human_approval.approval import record_human_decision
+from mvp.audit.audit_logger import write_audit_event
+from mvp.config import PROJECT_ROOT
 
 
 def main() -> None:
@@ -72,6 +75,27 @@ def main() -> None:
         )
         print(f"        Reason: {recommendation['rationale']}")
         print("        Status: NOT_EXECUTED | Human approval required")
+
+    if decision_report["recommendations"]:
+        selected = decision_report["recommendations"][0]
+        print("\nHuman approval demo (no operational action will be executed)")
+        print(f"  Incident: {selected['incident_id']} | Risk: {selected['risk_level']}")
+        print(f"  Proposed action: {selected['recommended_action']}")
+        try:
+            choice = input("  Enter approve or reject (anything else skips): ").strip().casefold()
+        except EOFError:
+            choice = ""
+        if choice in {"approve", "reject"}:
+            decision = record_human_decision(selected, choice)
+            audit_path = PROJECT_ROOT / "mvp" / "audit" / "audit_log.jsonl"
+            audit_record = write_audit_event(decision, audit_path)
+            print(
+                f"  Decision recorded: {audit_record['approval_status']} "
+                f"| Execution: {audit_record['execution_status']}"
+            )
+            print(f"  Audit log: {audit_path.relative_to(PROJECT_ROOT)}")
+        else:
+            print("  Approval skipped; no decision was recorded.")
 
     print("\nBPI Challenge 2013")
     event_logs = load_bpi2013_event_logs()
