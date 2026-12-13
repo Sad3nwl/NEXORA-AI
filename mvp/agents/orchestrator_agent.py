@@ -15,6 +15,7 @@ from mvp.agents.data_analysis_agent import (
     analyze_bpi2014_supporting_tables,
 )
 from mvp.agents.risk_detection_agent import detect_incident_risks
+from mvp.agents.anomaly_detection_agent import detect_incident_anomalies
 from mvp.agents.decision_support_agent import generate_decision_support
 
 
@@ -41,25 +42,17 @@ def _run_stage(
 
 
 def run_mvp_workflow() -> dict[str, Any]:
-    """Load, analyze, assess risk, and generate recommendations for BPI 2014.
+    """Load, analyze, screen anomalies and risks, then recommend for BPI 2014.
 
     Human approval and action handling are intentionally left to the application
     entry point so that the orchestration layer does not read console input.
     """
     completed: list[str] = []
 
-    incidents = _run_stage(
-        "load_incidents", load_bpi2014_incidents, completed
-    )
-    activities = _run_stage(
-        "load_activities", load_bpi2014_activities, completed
-    )
-    interactions = _run_stage(
-        "load_interactions", load_bpi2014_interactions, completed
-    )
-    changes = _run_stage(
-        "load_changes", load_bpi2014_changes, completed
-    )
+    incidents = _run_stage("load_incidents", load_bpi2014_incidents, completed)
+    activities = _run_stage("load_activities", load_bpi2014_activities, completed)
+    interactions = _run_stage("load_interactions", load_bpi2014_interactions, completed)
+    changes = _run_stage("load_changes", load_bpi2014_changes, completed)
 
     link_report = _run_stage(
         "validate_incident_activity_link",
@@ -81,6 +74,11 @@ def run_mvp_workflow() -> dict[str, Any]:
         lambda: detect_incident_risks(incidents),
         completed,
     )
+    anomaly_report = _run_stage(
+        "detect_incident_anomalies",
+        lambda: detect_incident_anomalies(incidents),
+        completed,
+    )
     decision_report = _run_stage(
         "generate_decision_support",
         lambda: generate_decision_support(risk_report),
@@ -98,5 +96,6 @@ def run_mvp_workflow() -> dict[str, Any]:
         "analysis": analysis,
         "supporting_analysis": supporting_analysis,
         "risk_report": risk_report,
+        "anomaly_report": anomaly_report,
         "decision_report": decision_report,
     }
