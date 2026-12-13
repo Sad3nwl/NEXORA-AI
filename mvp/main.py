@@ -7,6 +7,7 @@ from mvp.agents.orchestrator_agent import (
 )
 from mvp.human_approval.approval import record_human_decision
 from mvp.audit.audit_logger import write_audit_event
+from mvp.actions.action_executor import execute_approved_action
 from mvp.config import PROJECT_ROOT
 
 
@@ -87,7 +88,7 @@ def main() -> None:
     # The approval gate records the operator's choice; it does not change a live ticket.
     if decision_report["recommendations"]:
         selected = decision_report["recommendations"][0]
-        print("\nHuman approval demo (approval is recorded; no external action is executed)")
+        print("\nHuman approval demo (approved actions enter a local escalation queue)")
         print(f"  Incident: {selected['incident_id']} | Risk: {selected['risk_level']}")
         print(f"  Proposed action: {selected['recommended_action']}")
         try:
@@ -98,10 +99,39 @@ def main() -> None:
             decision = record_human_decision(selected, choice)
             audit_path = PROJECT_ROOT / "mvp" / "audit" / "audit_log.jsonl"
             audit_record = write_audit_event(decision, audit_path)
-            print(
-                f"  Decision recorded: {audit_record['approval_status']} "
-                f"| Execution: {audit_record['execution_status']}"
-            )
+            print(f"  Decision recorded: {audit_record['approval_status']}")
+            if audit_record["approval_status"] == "APPROVED":
+                queue_path = PROJECT_ROOT / "mvp" / "actions" / "escalation_queue.jsonl"
+                try:
+                    action_record = execute_approved_action(audit_record, queue_path)
+                    action_audit = write_audit_event(
+                        {
+                            "event_type": "ACTION_EXECUTION",
+                            **action_record,
+                        },
+                        audit_path,
+                    )
+                    duplicate_note = " (existing task; duplicate prevented)" if action_record.get("duplicate") else ""
+                    print(
+                        f"  Action status: {action_audit['execution_status']}"
+                        f"{duplicate_note}"
+                    )
+                    print(f"  Local action queue: {queue_path.relative_to(PROJECT_ROOT)}")
+                except (OSError, ValueError, PermissionError) as exc:
+                    failure_event = write_audit_event(
+                        {
+                            "event_type": "ACTION_EXECUTION",
+                            "incident_id": audit_record["incident_id"],
+                            "approval_status": "APPROVED",
+                            "execution_status": "FAILED",
+                            "error": str(exc),
+                            "external_system_modified": False,
+                        },
+                        audit_path,
+                    )
+                    print(f"  Action execution failed safely: {failure_event['error']}")
+            else:
+                print("  Action not executed because the decision was rejected.")
             print(f"  Audit log: {audit_path.relative_to(PROJECT_ROOT)}")
         else:
             print("  Approval skipped; no decision was recorded.")
