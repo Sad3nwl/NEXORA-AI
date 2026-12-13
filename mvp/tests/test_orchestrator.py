@@ -22,8 +22,10 @@ class OrchestratorTests(unittest.TestCase):
         self.supporting = {"interaction_count": 1, "change_count": 1}
         self.risks = {"total_assessed": 1, "top_risk_incidents": []}
         self.decisions = {"recommendation_count": 0, "recommendations": []}
+        self.anomalies = {"method": "Isolation Forest", "anomaly_count": 0}
 
     @patch("mvp.agents.orchestrator_agent.generate_decision_support")
+    @patch("mvp.agents.orchestrator_agent.detect_incident_anomalies")
     @patch("mvp.agents.orchestrator_agent.detect_incident_risks")
     @patch("mvp.agents.orchestrator_agent.analyze_bpi2014_supporting_tables")
     @patch("mvp.agents.orchestrator_agent.analyze_bpi2014")
@@ -35,7 +37,7 @@ class OrchestratorTests(unittest.TestCase):
     def test_runs_all_stages_and_returns_reports(
         self, load_incidents, load_activities, load_interactions, load_changes,
         validate_link, analyze_main, analyze_supporting, detect_risks,
-        make_decisions,
+        detect_anomalies, make_decisions,
     ):
         for loader in (
             load_incidents, load_activities, load_interactions, load_changes
@@ -45,14 +47,17 @@ class OrchestratorTests(unittest.TestCase):
         analyze_main.return_value = self.analysis
         analyze_supporting.return_value = self.supporting
         detect_risks.return_value = self.risks
+        detect_anomalies.return_value = self.anomalies
         make_decisions.return_value = self.decisions
 
         result = run_mvp_workflow()
 
         self.assertEqual(result["workflow_status"], "COMPLETED")
-        self.assertEqual(len(result["completed_stages"]), 9)
+        self.assertEqual(len(result["completed_stages"]), 10)
+        self.assertEqual(result["anomaly_report"], self.anomalies)
         self.assertIs(result["incidents"], self.frame)
         self.assertEqual(result["decision_report"], self.decisions)
+        detect_anomalies.assert_called_once_with(self.frame)
         make_decisions.assert_called_once_with(self.risks)
 
     @patch("mvp.agents.orchestrator_agent.load_bpi2014_incidents")
