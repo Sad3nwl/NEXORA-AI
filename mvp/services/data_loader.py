@@ -19,7 +19,7 @@ def _read_csv_with_fallback(
     *,
     raw_separator: str = ";",
 ) -> pd.DataFrame:
-    """Prefer the prepared CSV; fall back to its original source file."""
+    """Prefer the prepared CSV; fall back to the original source file."""
     if processed_path.is_file():
         path = processed_path
         separator = ","
@@ -87,6 +87,46 @@ def load_bpi2014_activities() -> pd.DataFrame:
             "Assignment Group",
         ),
         "BPI 2014 Detail_Incident_Activity",
+    )
+    return frame
+
+
+def load_bpi2014_interactions() -> pd.DataFrame:
+    """Load the BPI 2014 interaction table independently."""
+    frame = _read_csv_with_fallback(
+        config.BPI2014_INTERACTIONS_PROCESSED,
+        config.BPI2014_INTERACTIONS_RAW,
+    )
+    _require_columns(
+        frame,
+        (
+            "Interaction ID",
+            "Open Time (First Touch)",
+            "Status",
+            "Impact",
+            "Priority",
+            "Related Incident",
+        ),
+        "BPI 2014 Detail_Interaction",
+    )
+    return frame
+
+
+def load_bpi2014_changes() -> pd.DataFrame:
+    """Load the BPI 2014 change table independently."""
+    frame = _read_csv_with_fallback(
+        config.BPI2014_CHANGES_PROCESSED,
+        config.BPI2014_CHANGES_RAW,
+    )
+    _require_columns(
+        frame,
+        (
+            "Change ID",
+            "Change record Open Time",
+            "Risk Assessment",
+            "Change Type",
+        ),
+        "BPI 2014 Detail_Change",
     )
     return frame
 
