@@ -11,10 +11,9 @@ The MVP uses the four BPI Challenge 2014 tables independently:
 3. `Detail_Interaction.csv` — interaction records.
 4. `Detail_Change.csv` — change records.
 
-The data preparation script prefers the raw source files in `data/` and creates
-normalized copies under `data/processed/bpi2014/`. The MVP loader prefers
-those normalized copies and falls back to the original semicolon-delimited
-source CSVs.
+The data preparation script creates normalized copies under
+`data/processed/bpi2014/`. The MVP loader prefers those normalized copies and
+falls back to the original semicolon-delimited source CSVs.
 
 The current analysis summarizes all four tables. Incident and activity IDs are
 validated, and Interaction and Change are summarized separately. The current
@@ -22,12 +21,16 @@ implementation deliberately does not perform unsupported cross-table joins.
 
 ## Current MVP workflow
 
-1. Load and validate all four BPI 2014 source tables.
-2. Generate descriptive summaries for incident, activity, interaction, and
-   change records.
-3. Screen incident records using a transparent rule-based risk baseline.
-4. Generate evidence-based decision-support recommendations.
-5. Request human approval or rejection and record the decision in the audit log.
+1. The dedicated Orchestrator loads and validates all four BPI 2014 tables.
+2. Data Analysis summarizes incident, activity, interaction, and change records.
+3. Risk Detection screens incidents using a transparent rule-based baseline.
+4. Decision Support generates evidence-based recommendations.
+5. Human Approval records an operator's approval or rejection.
+6. Audit Logging stores the decision in an append-only JSON Lines file.
+
+The Orchestrator reports the exact stage that fails and which earlier stages
+completed. Human approval remains outside the Orchestrator so the workflow can
+be tested without console input.
 
 **Important:** The risk baseline is rule-based, not a trained machine-learning
 model. Approval is recorded for demonstration; the current MVP does not execute
@@ -49,15 +52,13 @@ intended to be recreated locally and may be excluded from Git.
 
 ## Current limitations and remaining Phase 4 work
 
-- Add a dedicated Orchestrator component rather than coordinating stages only
-  in the command-line entry point.
 - Integrate and evaluate a trained ML model; current risk screening is a
   transparent rules-based baseline.
 - Implement a controlled, demonstrable action after approval (for example,
   writing an escalation task to a local action queue), with execution status
   and recovery handling. Do not connect to or change a live ITSM system without
   authorization.
-- Expand stage-level error handling, recovery tests, and audit coverage.
+- Expand stage-level recovery tests and audit coverage.
 - Add a dashboard and prepare the required demo video and brief progress report.
 
 BPI Challenge 2013 is not part of this core BPI 2014 MVP workflow.
