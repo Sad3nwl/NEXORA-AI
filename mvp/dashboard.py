@@ -1,0 +1,297 @@
+"""Streamlit dashboard for the NEXORA AI BPI 2014 MVP."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import streamlit as st
+
+from mvp.actions.action_executor import execute_approved_action
+from mvp.agents.orchestrator_agent import run_mvp_workflow
+from mvp.audit.audit_logger import write_audit_event
+from mvp.config import PROJECT_ROOT
+from mvp.human_approval.approval import record_human_decision
+
+
+AUDIT_PATH = PROJECT_ROOT / "mvp" / "audit" / "audit_log.jsonl"
+QUEUE_PATH = PROJECT_ROOT / "mvp" / "actions" / "escalation_queue.jsonl"
+EXECUTABLE_ACTIONS = {
+    "Escalate for immediate human review",
+    "Prioritize technical review",
+}
+
+
+@st.cache_data(show_spinner=False)
+def load_workflow() -> dict[str, Any]:
+    """Run the orchestrator once and cache its serializable results."""
+    return run_mvp_workflow()
+
+
+def read_jsonl(path: Path) -> list[dict[str, Any]]:
+    """Read JSONL records defensively; skip malformed lines with a warning."""
+    records: list[dict[str, Any]] = []
+    if not path.exists():
+        return records
+    with path.open("r", encoding="utf-8") as file:
+        for line_number, line in enumerate(file, start=1):
+            if not line.strip():
+                continue
+            try:
+                item = json.loads(line)
+                if isinstance(item, dict):
+                    records.append(item)
+            except json.JSONDecodeError:
+                st.warning(f"Skipped malformed JSON in {path.name}, line {line_number}.")
+    return records
+
+
+def show_distribution(title: str, values: dict[str, int]) -> None:
+    frame = pd.DataFrame(
+        [{"Category": key, "Count": value} for key, value in values.items()]
+    )
+    st.subheader(title)
+    st.bar_chart(frame.set_index("Category"))
+
+
+def render_overview(workflow: dict[str, Any]) -> None:
+    analysis = workflow["analysis"]
+    supporting = workflow["supporting_analysis"]
+    risk = workflow["risk_report"]
+    anomaly = workflow["anomaly_report"]
+
+    st.header("Executive Overview")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Incidents", f"{analysis['incident_count']:,}")
+    c2.metric("Activities", f"{len(workflow['activities']):,}")
+    c3.metric("Interactions", f"{supporting['interaction_count']:,}")
+    c4.metric("Changes", f"{supporting['change_count']:,}")
+
+    c5, c6, c7 = st.columns(3)
+    c5.metric("Critical incidents", f"{risk['risk_distribution']['CRITICAL']:,}")
+    c6.metric("High-risk incidents", f"{risk['risk_distribution']['HIGH']:,}")
+    c7.metric("Anomalies flagged", f"{anomaly['anomaly_count']:,}")
+
+    st.caption(
+        f"Workflow status: {workflow['workflow_status']} · "
+        f"Orchestrator stages completed: {len(workflow['completed_stages'])}"
+    )
+    st.write("**Completed stages**")
+    st.write(" → ".join(workflow["completed_stages"]))
+
+    st.subheader("Data quality — incident/activity link")
+    st.json(workflow["link_report"])
+
+    left, right = st.columns(2)
+    with left:
+        show_distribution("Incident priority distribution", dict(analysis["priority_distribution"]))
+    with right:
+        show_distribution("Rule-based risk distribution", risk["risk_distribution"])
+
+    st.info(
+        "Risk levels come from explainable rules. Isolation Forest flags unusual "
+        "patterns; anomaly scores are not probabilities and do not predict SLA breaches."
+    )
+
+
+def render_risk(workflow: dict[str, Any]) -> None:
+    st.header("Incident Risk Distribution")
+    risk = workflow["risk_report"]
+    show_distribution("Risk levels", risk["risk_distribution"])
+    st.caption(risk["threshold_note"])
+    st.caption(risk["method_note"])
+
+    records = risk["top_risk_incidents"]
+    if records:
+        st.subheader("Highest-priority cases")
+        st.dataframe(pd.DataFrame(records), use_container_width=True, hide_index=True)
+
+
+def render_anomalies(workflow: dict[str, Any]) -> None:
+    st.header("ML Anomaly Detection")
+    report = workflow["anomaly_report"]
+    a, b, c = st.columns(3)
+    a.metric("Assessed", f"{report['total_assessed']:,}")
+    b.metric("Flagged anomalies", f"{report['anomaly_count']:,}")
+    c.metric("Anomaly rate", f"{report['anomaly_rate']:.2%}")
+
+    st.write("**Model:** Isolation Forest (unsupervised)")
+    st.write("**Features:** " + ", ".join(report["features_used"]))
+    st.write("**Contamination setting:** " + str(report["contamination_setting"]))
+    st.caption(report["method_note"])
+
+    if report["top_anomalies"]:
+        st.subheader("Top anomaly candidates")
+        st.dataframe(
+            pd.DataFrame(report["top_anomalies"]),
+            use_container_width=True,
+            hide_index=True,
+        )
+
+
+def render_recommendations(workflow: dict[str, Any]) -> None:
+    st.header("Recommendations & Human Approval")
+    report = workflow["decision_report"]
+    recommendations = report["recommendations"]
+    st.caption(report["method_note"])
+
+    if not recommendations:
+        st.info("No recommendations are available.")
+        return
+
+    labels = [
+        f"{item['incident_id']} · {item['risk_level']} · {item['recommended_action']}"
+        for item in recommendations
+    ]
+    selected_index = st.selectbox(
+        "Select an incident recommendation",
+        range(len(recommendations)),
+        format_func=lambda index: labels[index],
+    )
+    item = recommendations[selected_index]
+
+    st.subheader(f"Incident {item['incident_id']}")
+    st.write(f"**Risk level:** {item['risk_level']}")
+    st.write(f"**Recommended action:** {item['recommended_action']}")
+    st.write(f"**Rationale:** {item['rationale']}")
+    st.write("**Evidence:**")
+    if item["evidence"]:
+        for evidence in item["evidence"]:
+            st.write(f"- {evidence}")
+    else:
+        st.write("- No configured evidence details.")
+
+    reviewer = st.text_input("Reviewer", value="local_operator", key="reviewer_name")
+    can_execute = item["recommended_action"] in EXECUTABLE_ACTIONS
+    if not can_execute:
+        st.warning(
+            "This recommendation can be reviewed and rejected, but it is not "
+            "in the MVP action allowlist and cannot be queued for execution."
+        )
+
+    approve_col, reject_col = st.columns(2)
+    with approve_col:
+        if st.button(
+            "Approve and queue action",
+            type="primary",
+            disabled=not can_execute,
+            use_container_width=True,
+        ):
+            decision = record_human_decision(item, "approve", reviewer)
+            decision_event = write_audit_event(decision, AUDIT_PATH)
+            try:
+                action = execute_approved_action(decision_event, QUEUE_PATH)
+                write_audit_event(
+                    {"event_type": "ACTION_EXECUTION", **action},
+                    AUDIT_PATH,
+                )
+                if action.get("duplicate"):
+                    st.success("Approval recorded. Existing queue task found; duplicate prevented.")
+                else:
+                    st.success("Approval recorded. Action added to the local escalation queue.")
+            except (OSError, ValueError, PermissionError) as exc:
+                write_audit_event(
+                    {
+                        "event_type": "ACTION_EXECUTION",
+                        "incident_id": decision_event["incident_id"],
+                        "approval_status": "APPROVED",
+                        "execution_status": "FAILED",
+                        "error": str(exc),
+                        "external_system_modified": False,
+                    },
+                    AUDIT_PATH,
+                )
+                st.error(f"Action was not queued: {exc}")
+            st.rerun()
+
+    with reject_col:
+        if st.button("Reject recommendation", use_container_width=True):
+            decision = record_human_decision(item, "reject", reviewer)
+            write_audit_event(decision, AUDIT_PATH)
+            st.success("Rejection recorded. No action was executed.")
+            st.rerun()
+
+
+def render_audit_and_queue() -> None:
+    st.header("Action Queue & Audit Log")
+    queue_records = read_jsonl(QUEUE_PATH)
+    audit_records = read_jsonl(AUDIT_PATH)
+
+    q1, q2 = st.columns(2)
+    q1.metric("Local queued tasks", len(queue_records))
+    q2.metric("Audit events", len(audit_records))
+
+    st.subheader("Local escalation queue")
+    if queue_records:
+        st.dataframe(pd.DataFrame(queue_records), use_container_width=True, hide_index=True)
+    else:
+        st.info("The local escalation queue is empty.")
+
+    st.subheader("Audit history")
+    if audit_records:
+        st.dataframe(
+            pd.DataFrame(audit_records[::-1]),
+            use_container_width=True,
+            hide_index=True,
+        )
+    else:
+        st.info("No audit events have been recorded yet.")
+
+    st.caption(
+        "Actions are stored locally only. This dashboard does not connect to or "
+        "modify an external ITSM platform."
+    )
+
+
+def main() -> None:
+    st.set_page_config(
+        page_title="NEXORA AI | Operations Intelligence",
+        page_icon="🧭",
+        layout="wide",
+    )
+    st.title("NEXORA AI")
+    st.caption("AI-assisted IT Operations Risk & Decision Support · BPI Challenge 2014")
+
+    with st.sidebar:
+        st.header("MVP Controls")
+        st.write("Data source: BPI Challenge 2014")
+        if st.button("Refresh analysis", use_container_width=True):
+            load_workflow.clear()
+            st.rerun()
+        st.caption("Analysis is cached between dashboard interactions.")
+
+    try:
+        with st.spinner("Running the NEXORA AI workflow..."):
+            workflow = load_workflow()
+    except Exception as exc:
+        st.error(f"The MVP workflow could not be completed: {exc}")
+        st.info(
+            "Check that the BPI 2014 CSV files are available and that "
+            "scripts/prepare_data.py has been run."
+        )
+        st.stop()
+
+    tabs = st.tabs(
+        [
+            "Executive Overview",
+            "Risk Detection",
+            "ML Anomalies",
+            "Recommendations & Approval",
+            "Audit & Action Queue",
+        ]
+    )
+    with tabs[0]:
+        render_overview(workflow)
+    with tabs[1]:
+        render_risk(workflow)
+    with tabs[2]:
+        render_anomalies(workflow)
+    with tabs[3]:
+        render_recommendations(workflow)
+    with tabs[4]:
+        render_audit_and_queue()
+
+
+if __name__ == "__main__":
+    main()
