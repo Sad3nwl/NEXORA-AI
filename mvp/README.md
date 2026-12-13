@@ -21,7 +21,7 @@ implementation deliberately does not perform unsupported cross-table joins.
 
 ## Current MVP workflow
 
-1. The dedicated Orchestrator loads and validates all four BPI 2014 tables.
+1. The dedicated Python Orchestrator loads and validates all four BPI 2014 tables.
 2. Data Analysis summarizes incident, activity, interaction, and change records.
 3. Rule-based Risk Detection screens incidents using transparent evidence.
 4. ML Anomaly Detection applies an unsupervised Isolation Forest baseline to
@@ -33,12 +33,32 @@ implementation deliberately does not perform unsupported cross-table joins.
    task to the local `mvp/actions/escalation_queue.jsonl` queue.
 9. A second audit event records the action result. Repeated requests for the
    same incident/action are deduplicated.
+10. The Streamlit dashboard presents the workflow results and provides an
+    explicit human approval/rejection interface.
 
 The Orchestrator reports the exact stage that fails and which earlier stages
 completed. Human approval remains outside the Orchestrator so the workflow can
 be tested without console input.
 
-### ML model scope and interpretation
+## Dashboard
+
+Run the dashboard from the repository root:
+
+```bash
+python -m pip install -r requirements.txt
+python -m streamlit run mvp/dashboard.py
+```
+
+The dashboard includes Executive Overview, Risk Detection, ML Anomalies,
+Recommendations & Approval, and Audit & Action Queue. The workflow is cached
+between dashboard interactions so model fitting is not repeated on every UI
+rerun. Use **Refresh analysis** to clear the cache and run the workflow again.
+
+Only recommendations in the action allowlist can be approved for local queue
+execution. Other recommendations can be rejected but cannot trigger an action.
+All approvals, rejections, and action outcomes are recorded in the audit log.
+
+## ML model scope and interpretation
 
 Isolation Forest is an **unsupervised anomaly-detection model**. It uses the
 available incident attributes `Priority`, `Impact`, `Urgency`,
@@ -55,12 +75,19 @@ the MVP does not report supervised accuracy or claim SLA prediction.
 The rule-based risk assessment remains separate and explainable. The anomaly
 output is an additional signal, not a replacement for the rule-based risk level.
 
+## API and integration status
+
+The current MVP does **not** call an external LLM API or external ITSM API.
+FastAPI, Uvicorn, and LangGraph are listed as planned dependencies only; the
+current dashboard is Streamlit and the current Orchestrator is implemented in
+Python. Isolation Forest from scikit-learn is the ML model used in the MVP.
+
 **Safety boundary:** Only explicitly approved, allowlisted recommendations can
 enter the local queue. Rejected or pending decisions cannot execute. This is a
 local MVP action only; it does not create or modify a ticket in an external ITSM
 system. Queue failures are reported and recorded as failed execution events.
 
-## Run
+## Run tests and CLI
 
 From the repository root, with the project's Python virtual environment active:
 
@@ -81,6 +108,6 @@ intended to be recreated locally and may be excluded from Git.
 - Connect the local escalation queue to a real ITSM API only if authorized;
   retain approval controls and audit logging.
 - Expand stage-level recovery tests and audit coverage.
-- Add a dashboard and prepare the required demo video and brief progress report.
+- Prepare the required demo video and brief progress report.
 
 BPI Challenge 2013 is not part of this core BPI 2014 MVP workflow.
