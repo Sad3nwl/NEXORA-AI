@@ -9,7 +9,7 @@ import pandas as pd
 import streamlit as st
 
 from mvp.actions.action_executor import execute_approved_action
-from mvp.agents.orchestrator_agent import run_mvp_workflow
+from mvp.agents.langgraph_orchestrator import run_langgraph_workflow
 from mvp.audit.audit_logger import write_audit_event
 from mvp.config import PROJECT_ROOT
 from mvp.human_approval.approval import record_human_decision
@@ -26,7 +26,7 @@ EXECUTABLE_ACTIONS = {
 @st.cache_data(show_spinner=False)
 def load_workflow() -> dict[str, Any]:
     """Run the orchestrator once and cache its serializable results."""
-    return run_mvp_workflow()
+    return run_langgraph_workflow()
 
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -75,8 +75,13 @@ def render_overview(workflow: dict[str, Any]) -> None:
 
     st.caption(
         f"Workflow status: {workflow['workflow_status']} · "
-        f"Orchestrator stages completed: {len(workflow['completed_stages'])}"
+        f"Python stages: {len(workflow['completed_stages'])} · "
+        f"LangGraph nodes: {len(workflow.get('completed_graph_nodes', []))}"
     )
+    llm = workflow.get("llm_integration", {})
+    st.write(f"**LLM explanation integration:** {llm.get('status', 'NOT_RUN')}")
+    if llm.get("error"):
+        st.warning(f"LLM unavailable; deterministic explanations are shown. {llm['error']}")
     st.write("**Completed stages**")
     st.write(" → ".join(workflow["completed_stages"]))
 
@@ -154,7 +159,9 @@ def render_recommendations(workflow: dict[str, Any]) -> None:
     st.subheader(f"Incident {item['incident_id']}")
     st.write(f"**Risk level:** {item['risk_level']}")
     st.write(f"**Recommended action:** {item['recommended_action']}")
-    st.write(f"**Rationale:** {item['rationale']}")
+    st.write(f"**Rule-based rationale:** {item['rationale']}")
+    st.write(f"**AI explanation:** {item.get('ai_explanation', item['rationale'])}")
+    st.caption("The LLM explains supplied evidence only; it cannot change risk levels or execute actions.")
     st.write("**Evidence:**")
     if item["evidence"]:
         for evidence in item["evidence"]:
