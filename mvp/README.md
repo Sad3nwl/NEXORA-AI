@@ -26,15 +26,23 @@ implementation deliberately does not perform unsupported cross-table joins.
 3. Risk Detection screens incidents using a transparent rule-based baseline.
 4. Decision Support generates evidence-based recommendations.
 5. Human Approval records an operator's approval or rejection.
-6. Audit Logging stores the decision in an append-only JSON Lines file.
+6. Audit Logging stores the human decision in an append-only JSON Lines file.
+7. Action Execution checks the explicit approval and adds an allowed escalation
+   task to the local `mvp/actions/escalation_queue.jsonl` queue.
+8. A second audit event records the action result. Repeated requests for the
+   same incident/action are deduplicated.
 
 The Orchestrator reports the exact stage that fails and which earlier stages
 completed. Human approval remains outside the Orchestrator so the workflow can
 be tested without console input.
 
+**Safety boundary:** Only explicitly approved, allowlisted recommendations can
+enter the local queue. Rejected or pending decisions cannot execute. This is a
+local MVP action only; it does not create or modify a ticket in an external ITSM
+system. Queue failures are reported and recorded as failed execution events.
+
 **Important:** The risk baseline is rule-based, not a trained machine-learning
-model. Approval is recorded for demonstration; the current MVP does not execute
-an external ITSM action or modify a live ticket.
+model.
 
 ## Run
 
@@ -54,10 +62,8 @@ intended to be recreated locally and may be excluded from Git.
 
 - Integrate and evaluate a trained ML model; current risk screening is a
   transparent rules-based baseline.
-- Implement a controlled, demonstrable action after approval (for example,
-  writing an escalation task to a local action queue), with execution status
-  and recovery handling. Do not connect to or change a live ITSM system without
-  authorization.
+- Connect the local escalation queue to a real ITSM API only if authorized;
+  retain approval controls and audit logging.
 - Expand stage-level recovery tests and audit coverage.
 - Add a dashboard and prepare the required demo video and brief progress report.
 
