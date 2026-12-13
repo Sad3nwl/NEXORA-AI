@@ -25,7 +25,7 @@ RANDOM_STATE = 42
 
 def _numeric_feature(series: pd.Series) -> pd.Series:
     values = series.astype(str).str.extract(
-        r"(-?\\d+(?:\\.\\d+)?)", expand=False
+        r"(-?\d+(?:\.\d+)?)", expand=False
     )
     return pd.to_numeric(values, errors="coerce")
 
