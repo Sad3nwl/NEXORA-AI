@@ -37,7 +37,7 @@ def explain_recommendations(
 
     load_dotenv()
     api_key = os.getenv("OPENAI_API_KEY")
-    model_name = model or os.getenv("OPENAI_MODEL", "gpt-6.2-sol")
+    model_name = model or os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
 
     if client is None and not api_key:
         return {
