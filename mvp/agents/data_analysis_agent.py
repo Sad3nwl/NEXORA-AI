@@ -1,4 +1,4 @@
-"""Descriptive analysis for BPI 2014 incident and activity records.
+"""Descriptive analysis for the four BPI 2014 MVP source tables.
 
 This module reports observed data patterns only. It does not claim to predict
 future incidents or infer an SLA breach from fields that are not available.
@@ -24,6 +24,18 @@ def _count_matching(series: pd.Series, terms: tuple[str, ...]) -> int:
     return int(values.isin({term.casefold() for term in terms}).sum())
 
 
+def _require_columns(
+    frame: pd.DataFrame,
+    required_columns: tuple[str, ...],
+    dataset_name: str,
+) -> None:
+    missing = [column for column in required_columns if column not in frame.columns]
+    if missing:
+        raise ValueError(
+            f"Cannot analyze {dataset_name}; missing columns: {', '.join(missing)}"
+        )
+
+
 def analyze_bpi2014(
     incidents: pd.DataFrame,
     activities: pd.DataFrame,
@@ -35,30 +47,14 @@ def analyze_bpi2014(
     required_activity_columns = (
         "Incident ID", "IncidentActivity_Type", "Assignment Group",
     )
-    missing_incident = [
-        column for column in required_incident_columns
-        if column not in incidents.columns
-    ]
-    missing_activity = [
-        column for column in required_activity_columns
-        if column not in activities.columns
-    ]
-    if missing_incident or missing_activity:
-        details = []
-        if missing_incident:
-            details.append("incident table: " + ", ".join(missing_incident))
-        if missing_activity:
-            details.append("activity table: " + ", ".join(missing_activity))
-        raise ValueError("Cannot analyze BPI 2014; missing columns: " + "; ".join(details))
+    _require_columns(incidents, required_incident_columns, "incident table")
+    _require_columns(activities, required_activity_columns, "incident activity table")
 
     priority = incidents["Priority"].astype(str).str.strip()
     impact = incidents["Impact"].astype(str).str.strip()
     urgency = incidents["Urgency"].astype(str).str.strip()
-
     link_report = validate_incident_activity_link(incidents, activities)
 
-    # The activity table is summarized independently. It is not joined to
-    # incidents, so unmatched IDs remain visible in the link validation.
     return {
         "incident_count": int(
             incidents["Incident ID"].astype(str).str.strip().replace("", pd.NA).dropna().nunique()
@@ -86,5 +82,50 @@ def analyze_bpi2014(
         "analysis_note": (
             "Descriptive statistics only. Incident and activity tables have "
             "not been joined; unmatched activity IDs are retained and reported."
+        ),
+    }
+
+
+def analyze_bpi2014_supporting_tables(
+    interactions: pd.DataFrame,
+    changes: pd.DataFrame,
+) -> dict[str, Any]:
+    """Summarize Interaction and Change tables independently without joining."""
+    _require_columns(
+        interactions,
+        ("Interaction ID", "Status", "Priority", "Impact", "Related Incident"),
+        "interaction table",
+    )
+    _require_columns(
+        changes,
+        ("Change ID", "Risk Assessment", "Change Type"),
+        "change table",
+    )
+
+    related_incident_ids = (
+        interactions["Related Incident"].astype(str).str.strip()
+    )
+    valid_related_ids = related_incident_ids[related_incident_ids.ne("")]
+    return {
+        "interaction_count": int(len(interactions)),
+        "interaction_status_distribution": _normalized_counts(
+            interactions["Status"]
+        ),
+        "interaction_priority_distribution": _normalized_counts(
+            interactions["Priority"]
+        ),
+        "interaction_impact_distribution": _normalized_counts(
+            interactions["Impact"]
+        ),
+        "interactions_with_related_incident": int(len(valid_related_ids)),
+        "unique_related_incident_ids": int(valid_related_ids.nunique()),
+        "change_count": int(len(changes)),
+        "change_risk_assessment_distribution": _normalized_counts(
+            changes["Risk Assessment"]
+        ),
+        "change_type_distribution": _normalized_counts(changes["Change Type"]),
+        "analysis_note": (
+            "Interaction and Change tables are summarized independently. "
+            "No cross-table join or incident association is assumed."
         ),
     }
