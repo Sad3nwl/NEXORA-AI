@@ -9,6 +9,7 @@ from mvp.services.data_loader import (
 )
 from mvp.agents.data_analysis_agent import analyze_bpi2014
 from mvp.agents.risk_detection_agent import detect_incident_risks
+from mvp.agents.decision_support_agent import generate_decision_support
 
 
 def main() -> None:
@@ -59,6 +60,18 @@ def main() -> None:
     for item in risk_report["top_risk_incidents"][:5]:
         reasons = "; ".join(item["evidence"])
         print(f"      {item['incident_id']} | {item['risk_level']} | {reasons}")
+
+    print("\nDecision Support recommendations (human approval required)")
+    decision_report = generate_decision_support(risk_report)
+    print(f"  - Recommendations generated: {decision_report['recommendation_count']:,}")
+    for recommendation in decision_report["recommendations"][:5]:
+        print(
+            f"      {recommendation['incident_id']} | "
+            f"{recommendation['risk_level']} | "
+            f"{recommendation['recommended_action']}"
+        )
+        print(f"        Reason: {recommendation['rationale']}")
+        print("        Status: NOT_EXECUTED | Human approval required")
 
     print("\nBPI Challenge 2013")
     event_logs = load_bpi2013_event_logs()
