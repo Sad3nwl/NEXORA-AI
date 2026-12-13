@@ -18,5 +18,5 @@ def write_audit_event(event: dict[str, Any], log_path: Path) -> dict[str, Any]:
         **event,
     }
     with log_path.open("a", encoding="utf-8") as file:
-        file.write(json.dumps(record, ensure_ascii=False, default=str) + "\\n")
+        file.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
     return record
