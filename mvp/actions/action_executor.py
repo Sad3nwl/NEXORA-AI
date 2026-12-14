@@ -75,5 +75,4 @@ def execute_approved_action(
 
     with queue_path.open("a", encoding="utf-8") as file:
         file.write(json.dumps(record, ensure_ascii=False) + "\n")
-
     return {**record, "duplicate": False}
