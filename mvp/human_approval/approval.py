@@ -1,8 +1,8 @@
 """Human approval gate for proposed NEXORA AI actions."""
+
 from __future__ import annotations
 
 from typing import Any
-
 
 def record_human_decision(recommendation: dict[str, Any], decision: str,
                           reviewer: str = "local_operator") -> dict[str, Any]:
