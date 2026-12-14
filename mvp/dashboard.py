@@ -251,14 +251,133 @@ def render_audit_and_queue() -> None:
     )
 
 
+
+def apply_professional_theme() -> None:
+    """Apply a clean, report-style visual theme without changing MVP logic."""
+    st.markdown(
+        """
+        <style>
+        :root {
+            --nx-ink: #172B4D;
+            --nx-muted: #64748B;
+            --nx-blue: #2563EB;
+            --nx-teal: #0F766E;
+            --nx-border: #E2E8F0;
+            --nx-surface: #FFFFFF;
+            --nx-canvas: #F3F6FB;
+        }
+        .stApp { background: var(--nx-canvas); color: var(--nx-ink); }
+        [data-testid="stHeader"] { background: rgba(243,246,251,.92); }
+        [data-testid="stSidebar"] {
+            background: #10233F;
+            border-right: 1px solid #203B5F;
+        }
+        [data-testid="stSidebar"] * { color: #EAF1FA !important; }
+        [data-testid="stSidebar"] [data-testid="stButton"] button {
+            background: #1D426B;
+            border: 1px solid #42658B;
+            color: #FFFFFF !important;
+            border-radius: 10px;
+        }
+        [data-testid="stSidebar"] [data-testid="stButton"] button:hover {
+            background: #285783;
+            border-color: #70A5D5;
+        }
+        h1, h2, h3, h4 { color: var(--nx-ink) !important; letter-spacing: -.02em; }
+        p, label, [data-testid="stCaptionContainer"] { color: var(--nx-muted); }
+        [data-testid="stMetric"] {
+            background: var(--nx-surface);
+            border: 1px solid var(--nx-border);
+            border-radius: 14px;
+            padding: 16px 18px;
+            box-shadow: 0 3px 12px rgba(23,43,77,.045);
+        }
+        [data-testid="stMetricLabel"] { color: #64748B !important; font-weight: 600; }
+        [data-testid="stMetricValue"] { color: var(--nx-ink) !important; font-weight: 750; }
+        [data-testid="stTabs"] [role="tablist"] {
+            gap: 8px;
+            border-bottom: 1px solid var(--nx-border);
+        }
+        [data-testid="stTabs"] button[role="tab"] {
+            color: #52647D;
+            border-radius: 9px 9px 0 0;
+            padding: 12px 14px;
+            font-weight: 650;
+        }
+        [data-testid="stTabs"] button[aria-selected="true"] {
+            color: var(--nx-blue) !important;
+            background: #E8F0FF;
+            border-bottom: 3px solid var(--nx-blue);
+        }
+        [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] {
+            scroll-margin-top: 1rem;
+        }
+        div[data-testid="stDataFrame"], div[data-testid="stTable"] {
+            border: 1px solid var(--nx-border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        [data-testid="stAlert"] { border-radius: 12px; }
+        [data-testid="stButton"] button {
+            border-radius: 10px;
+            font-weight: 650;
+            min-height: 42px;
+        }
+        [data-testid="stTextInput"] input, [data-testid="stSelectbox"] div[data-baseweb="select"] {
+            border-radius: 9px;
+        }
+        .nx-hero {
+            background: linear-gradient(115deg, #10233F 0%, #174A70 58%, #0F766E 100%);
+            padding: 26px 30px;
+            border-radius: 18px;
+            margin: 4px 0 22px 0;
+            color: #FFFFFF;
+            box-shadow: 0 10px 26px rgba(16,35,63,.16);
+        }
+        .nx-hero h1 { color: #FFFFFF !important; margin: 0 0 6px 0; font-size: 2.05rem; }
+        .nx-hero p { color: #DCEAF7 !important; margin: 0; font-size: .98rem; }
+        .nx-kicker {
+            color: #9FE7D8;
+            text-transform: uppercase;
+            font-size: .72rem;
+            font-weight: 750;
+            letter-spacing: .13em;
+            margin-bottom: 8px;
+        }
+        .nx-section-note {
+            color: #64748B;
+            font-size: .9rem;
+            margin-top: -8px;
+            margin-bottom: 18px;
+        }
+        @media (max-width: 700px) {
+            .nx-hero { padding: 20px; }
+            .nx-hero h1 { font-size: 1.6rem; }
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def main() -> None:
     st.set_page_config(
         page_title="NEXORA AI | Operations Intelligence",
         page_icon="🧭",
         layout="wide",
+        initial_sidebar_state="expanded",
     )
-    st.title("NEXORA AI")
-    st.caption("AI-assisted IT Operations Risk & Decision Support · BPI Challenge 2014")
+    apply_professional_theme()
+    st.markdown(
+        """
+        <div class="nx-hero">
+            <div class="nx-kicker">IT OPERATIONS INTELLIGENCE · MVP</div>
+            <h1>NEXORA AI</h1>
+            <p>Risk monitoring, anomaly insights and human-approved operational decisions</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     with st.sidebar:
         st.header("MVP Controls")
