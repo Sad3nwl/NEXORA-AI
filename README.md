@@ -1,6 +1,5 @@
 # NEXORA AI
 ### Local Multi-Agent Intelligence for IT Operations Risk
-
 <p align="center">
   <strong>Connect Locally · Detect Early · Investigate Clearly · Recommend with Evidence</strong>
 </p>
