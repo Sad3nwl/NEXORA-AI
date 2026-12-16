@@ -12,7 +12,6 @@ from mvp.audit.audit_logger import write_audit_event
 from mvp.config import PROJECT_ROOT
 from mvp.human_approval.approval import record_human_decision
 
-
 AUDIT_PATH = PROJECT_ROOT / "mvp" / "audit" / "audit_log.jsonl"
 QUEUE_PATH = PROJECT_ROOT / "mvp" / "actions" / "escalation_queue.jsonl"
 
