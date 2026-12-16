@@ -26,7 +26,7 @@ and decision support in IT service operations.
 8. Do not invent dataset columns or labels.
 9. Validate data before building predictive models.
 10. Keep ML predictions separate from LLM explanations.
-
+    
 ## Agent Rules
 - Each agent must have a clearly defined responsibility.
 - Agents must return structured outputs.
