@@ -14,7 +14,6 @@ from collections import Counter
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-
 def local_name(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
@@ -99,7 +98,6 @@ def inspect_log(path: Path, output_dir: Path | None) -> dict:
         summary["exported_csv"] = str(csv_path)
 
     return summary
-
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
