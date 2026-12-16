@@ -11,12 +11,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-
 _ALLOWED_ACTIONS = {
     "Escalate for immediate human review": "ESCALATE_FOR_HUMAN_REVIEW",
     "Prioritize technical review": "PRIORITIZE_TECHNICAL_REVIEW",
 }
-
 
 def execute_approved_action(
     decision_record: dict[str, Any],
