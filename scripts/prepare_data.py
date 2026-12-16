@@ -7,7 +7,6 @@ metadata columns for downstream analysis. It does not join records across
 sources or across BPI 2014 tables.
 """
 from __future__ import annotations
-
 import argparse
 import json
 import sys
