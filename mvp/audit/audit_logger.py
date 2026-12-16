@@ -6,7 +6,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-
 def write_audit_event(event: dict[str, Any], log_path: Path) -> dict[str, Any]:
     if not isinstance(event, dict):
         raise TypeError("event must be a dictionary.")
