@@ -8,10 +8,8 @@ import pandas as pd
 
 from mvp import config
 
-
 class DataLoadError(RuntimeError):
     """Raised when an MVP dataset cannot be loaded or validated."""
-
 
 def _read_csv_with_fallback(
     processed_path: Path,
@@ -44,7 +42,6 @@ def _read_csv_with_fallback(
         )
     except (OSError, UnicodeError, pd.errors.ParserError, ValueError) as exc:
         raise DataLoadError(f"Could not read dataset '{path}': {exc}") from exc
-
 
 def _require_columns(
     frame: pd.DataFrame,
