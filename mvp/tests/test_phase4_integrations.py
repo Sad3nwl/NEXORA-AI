@@ -1,4 +1,4 @@
-"""Tests for the optional LLM explanation fallback and LangGraph wrapper."""
+"""Tests for the optional Ollama explanation layer and LangGraph wrapper."""
 import unittest
 from unittest.mock import patch
 
@@ -7,18 +7,44 @@ from mvp.agents.langgraph_orchestrator import run_langgraph_workflow
 
 
 class LLMExplanationTests(unittest.TestCase):
-    def test_missing_api_key_uses_deterministic_fallback(self):
-        recommendations = [{
+    def setUp(self):
+        self.recommendations = [{
             "incident_id": "IM0001",
             "risk_level": "HIGH",
             "recommended_action": "Prioritize technical review",
             "rationale": "Review the incident evidence.",
             "evidence": ["Priority code 2"],
         }]
-        with patch.dict("os.environ", {}, clear=True):
-            result = explain_recommendations(recommendations)
-        self.assertEqual(result["status"], "DISABLED_NO_API_KEY")
-        self.assertIn("Review the incident evidence", result["explanations"][0]["explanation"])
+
+    def test_unavailable_ollama_uses_deterministic_fallback(self):
+        with patch(
+            "mvp.agents.llm_explanation_agent._call_ollama",
+            side_effect=ConnectionError("Ollama is not running"),
+        ):
+            result = explain_recommendations(self.recommendations)
+        self.assertEqual(result["status"], "ERROR_FALLBACK")
+        self.assertEqual(result["model"], "qwen2.5:3b")
+        self.assertIn(
+            "Review the incident evidence",
+            result["explanations"][0]["explanation"],
+        )
+
+    def test_successful_ollama_response_is_used(self):
+        mock_client = lambda _: {
+            "items": [{
+                "incident_id": "IM0001",
+                "explanation": "The recorded priority indicates elevated risk.",
+                "evidence_summary": "Priority code 2",
+                "next_step": "Human review",
+            }]
+        }
+        result = explain_recommendations(self.recommendations, client=mock_client)
+        self.assertEqual(result["status"], "SUCCESS")
+        self.assertEqual(result["provider"], "ollama")
+        self.assertEqual(
+            result["explanations"][0]["explanation"],
+            "The recorded priority indicates elevated risk.",
+        )
 
     def test_empty_recommendations_skip_api(self):
         result = explain_recommendations([])
@@ -45,7 +71,7 @@ class LangGraphOrchestratorTests(unittest.TestCase):
         run_pipeline.return_value = workflow
         explain.return_value = {
             "status": "SUCCESS",
-            "model": "test-model",
+            "model": "qwen2.5:3b",
             "explanations": [{
                 "incident_id": "IM0001",
                 "explanation": "Evidence-based explanation",
@@ -57,6 +83,7 @@ class LangGraphOrchestratorTests(unittest.TestCase):
         result = run_langgraph_workflow()
 
         self.assertEqual(result["llm_integration"]["status"], "SUCCESS")
+        self.assertEqual(result["llm_integration"]["model"], "qwen2.5:3b")
         self.assertEqual(
             result["decision_report"]["recommendations"][0]["ai_explanation"],
             "Evidence-based explanation",
