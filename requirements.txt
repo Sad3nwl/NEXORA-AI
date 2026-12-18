@@ -1,17 +1,18 @@
 # Core data and application dependencies
 numpy>=1.26,<3.0
 pandas>=2.2,<3.0
+requests>=2.32,<3.0
 scikit-learn>=1.5,<2.0
 python-dotenv>=1.0,<2.0
 
 # Dashboard
 streamlit>=1.40,<2.0
 
-# API layer (planned; not currently used by the MVP dashboard)
+# API backend
 fastapi>=0.115,<1.0
 uvicorn[standard]>=0.30,<1.0
 
-# Multi-agent orchestration framework (planned; current orchestrator is Python-based)
+# Agent orchestration
 langgraph>=0.2,<2.0
 
 # Testing

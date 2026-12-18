@@ -41,14 +41,52 @@ def get_workflow():
 
     return {
         "workflow_status": result["workflow_status"],
-        "incident_count": result["analysis"]["incident_count"],
-        "risk_distribution": result["risk_report"]["risk_distribution"],
-        "anomaly_count": result["anomaly_report"]["anomaly_count"],
-        "recommendation_count": result["decision_report"]["recommendation_count"],
+        "analysis": {
+            "incident_count": result["analysis"]["incident_count"],
+            "priority_distribution": result["analysis"]["priority_distribution"],
+        },
+        "activities_count": len(result["activities"]),
+        "supporting_analysis": result["supporting_analysis"],
+        "link_report": result["link_report"],
+        "risk_report": result["risk_report"],
+        "anomaly_report": result["anomaly_report"],
+        "decision_report": result["decision_report"],
+        "completed_stages": result.get("completed_stages", []),
         "llm_integration": result.get("llm_integration", {}),
         "completed_graph_nodes": result.get("completed_graph_nodes", []),
-        "recommendations": result["decision_report"]["recommendations"],
     }
+
+
+@app.get("/audit")
+def get_audit_log():
+    records = []
+    if AUDIT_PATH.exists():
+        with AUDIT_PATH.open("r", encoding="utf-8") as file:
+            for line in file:
+                if line.strip():
+                    try:
+                        item = __import__("json").loads(line)
+                        if isinstance(item, dict):
+                            records.append(item)
+                    except ValueError:
+                        continue
+    return {"count": len(records), "events": records}
+
+
+@app.get("/queue")
+def get_action_queue():
+    records = []
+    if QUEUE_PATH.exists():
+        with QUEUE_PATH.open("r", encoding="utf-8") as file:
+            for line in file:
+                if line.strip():
+                    try:
+                        item = __import__("json").loads(line)
+                        if isinstance(item, dict):
+                            records.append(item)
+                    except ValueError:
+                        continue
+    return {"count": len(records), "items": records}
 
 
 @app.post("/decisions/{incident_id}")
