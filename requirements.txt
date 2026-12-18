@@ -1,6 +1,7 @@
 # Core data and application dependencies
 numpy>=1.26,<3.0
 pandas>=2.2,<3.0
+requests>=2.32,<3.0
 scikit-learn>=1.5,<2.0
 python-dotenv>=1.0,<2.0
 
