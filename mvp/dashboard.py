@@ -1,50 +1,46 @@
 """Streamlit dashboard for the NEXORA AI BPI 2014 MVP."""
 from __future__ import annotations
 
-import json
-from pathlib import Path
+import os
 from typing import Any
 
 import pandas as pd
+import requests
 import streamlit as st
 
-from mvp.actions.action_executor import execute_approved_action
-from mvp.agents.langgraph_orchestrator import run_langgraph_workflow
-from mvp.audit.audit_logger import write_audit_event
-from mvp.config import PROJECT_ROOT
-from mvp.human_approval.approval import record_human_decision
 
-
-AUDIT_PATH = PROJECT_ROOT / "mvp" / "audit" / "audit_log.jsonl"
-QUEUE_PATH = PROJECT_ROOT / "mvp" / "actions" / "escalation_queue.jsonl"
+API_BASE_URL = os.getenv("NEXORA_API_URL", "http://localhost:8000").rstrip("/")
+API_TIMEOUT_SECONDS = 180
 EXECUTABLE_ACTIONS = {
     "Escalate for immediate human review",
     "Prioritize technical review",
 }
 
 
-@st.cache_data(show_spinner=False)
+def api_get(path: str) -> dict[str, Any]:
+    """Request data from the configured NEXORA API."""
+    response = requests.get(
+        f"{API_BASE_URL}{path}",
+        timeout=API_TIMEOUT_SECONDS,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    if not isinstance(payload, dict):
+        raise ValueError(f"Unexpected API response from {path}.")
+    return payload
+
+
+@st.cache_data(show_spinner=False, ttl=300)
 def load_workflow() -> dict[str, Any]:
-    """Run the orchestrator once and cache its serializable results."""
-    return run_langgraph_workflow()
+    """Load the latest workflow report from the NEXORA API."""
+    return api_get("/workflow")
 
 
-def read_jsonl(path: Path) -> list[dict[str, Any]]:
-    """Read JSONL records defensively; skip malformed lines with a warning."""
-    records: list[dict[str, Any]] = []
-    if not path.exists():
-        return records
-    with path.open("r", encoding="utf-8") as file:
-        for line_number, line in enumerate(file, start=1):
-            if not line.strip():
-                continue
-            try:
-                item = json.loads(line)
-                if isinstance(item, dict):
-                    records.append(item)
-            except json.JSONDecodeError:
-                st.warning(f"Skipped malformed JSON in {path.name}, line {line_number}.")
-    return records
+def load_api_records(path: str, key: str) -> list[dict[str, Any]]:
+    """Load audit or queue records from the API."""
+    payload = api_get(path)
+    records = payload.get(key, [])
+    return records if isinstance(records, list) else []
 
 
 def show_distribution(title: str, values: dict[str, int]) -> None:
@@ -64,7 +60,7 @@ def render_overview(workflow: dict[str, Any]) -> None:
     st.header("Executive Overview")
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Incidents", f"{analysis['incident_count']:,}")
-    c2.metric("Activities", f"{len(workflow['activities']):,}")
+    c2.metric("Activities", f"{workflow['activities_count']:,}")
     c3.metric("Interactions", f"{supporting['interaction_count']:,}")
     c4.metric("Changes", f"{supporting['change_count']:,}")
 
@@ -185,45 +181,48 @@ def render_recommendations(workflow: dict[str, Any]) -> None:
             disabled=not can_execute,
             use_container_width=True,
         ):
-            decision = record_human_decision(item, "approve", reviewer)
-            decision_event = write_audit_event(decision, AUDIT_PATH)
             try:
-                action = execute_approved_action(decision_event, QUEUE_PATH)
-                write_audit_event(
-                    {"event_type": "ACTION_EXECUTION", **action},
-                    AUDIT_PATH,
+                response = requests.post(
+                    f"{API_BASE_URL}/decisions/{item['incident_id']}",
+                    json={"decision": "approve", "reviewer": reviewer.strip() or "dashboard_operator"},
+                    timeout=API_TIMEOUT_SECONDS,
                 )
+                response.raise_for_status()
+                result = response.json()
+                action = result.get("action") or {}
                 if action.get("duplicate"):
                     st.success("Approval recorded. Existing queue task found; duplicate prevented.")
+                elif action.get("execution_status") == "FAILED":
+                    st.error(f"Approval recorded, but the action was not queued: {action.get('error', 'Unknown error')}")
                 else:
-                    st.success("Approval recorded. Action added to the local escalation queue.")
-            except (OSError, ValueError, PermissionError) as exc:
-                write_audit_event(
-                    {
-                        "event_type": "ACTION_EXECUTION",
-                        "incident_id": decision_event["incident_id"],
-                        "approval_status": "APPROVED",
-                        "execution_status": "FAILED",
-                        "error": str(exc),
-                        "external_system_modified": False,
-                    },
-                    AUDIT_PATH,
-                )
-                st.error(f"Action was not queued: {exc}")
+                    st.success("Approval recorded and action submitted to the API's local escalation queue.")
+            except requests.RequestException as exc:
+                st.error(f"Could not submit approval to NEXORA API: {exc}")
             st.rerun()
 
     with reject_col:
         if st.button("Reject recommendation", use_container_width=True):
-            decision = record_human_decision(item, "reject", reviewer)
-            write_audit_event(decision, AUDIT_PATH)
-            st.success("Rejection recorded. No action was executed.")
+            try:
+                response = requests.post(
+                    f"{API_BASE_URL}/decisions/{item['incident_id']}",
+                    json={"decision": "reject", "reviewer": reviewer.strip() or "dashboard_operator"},
+                    timeout=API_TIMEOUT_SECONDS,
+                )
+                response.raise_for_status()
+                st.success("Rejection recorded by the NEXORA API. No action was executed.")
+            except requests.RequestException as exc:
+                st.error(f"Could not submit rejection to NEXORA API: {exc}")
             st.rerun()
 
 
 def render_audit_and_queue() -> None:
     st.header("Action Queue & Audit Log")
-    queue_records = read_jsonl(QUEUE_PATH)
-    audit_records = read_jsonl(AUDIT_PATH)
+    try:
+        queue_records = load_api_records("/queue", "items")
+        audit_records = load_api_records("/audit", "events")
+    except requests.RequestException as exc:
+        st.error(f"Could not load audit history or action queue from the API: {exc}")
+        return
 
     q1, q2 = st.columns(2)
     q1.metric("Local queued tasks", len(queue_records))
@@ -382,10 +381,11 @@ def main() -> None:
     with st.sidebar:
         st.header("MVP Controls")
         st.write("Data source: BPI Challenge 2014")
+        st.caption(f"API: {API_BASE_URL}")
         if st.button("Refresh analysis", use_container_width=True):
             load_workflow.clear()
             st.rerun()
-        st.caption("Analysis is cached between dashboard interactions.")
+        st.caption("Workflow reports are cached for 5 minutes. Approval and audit actions are sent to the API.")
 
     try:
         with st.spinner("Running the NEXORA AI workflow..."):
@@ -393,8 +393,8 @@ def main() -> None:
     except Exception as exc:
         st.error(f"The MVP workflow could not be completed: {exc}")
         st.info(
-            "Check that the BPI 2014 CSV files are available and that "
-            "scripts/prepare_data.py has been run."
+            f"Check that the NEXORA API is running and reachable at {API_BASE_URL}. "
+            "For a local setup, start it with: uvicorn mvp.api:app --host 0.0.0.0 --port 8000"
         )
         st.stop()
 
