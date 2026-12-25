@@ -5,6 +5,7 @@ import os
 from typing import Any
 
 import pandas as pd
+import plotly.graph_objects as go
 import requests
 import streamlit as st
 
@@ -44,11 +45,37 @@ def load_api_records(path: str, key: str) -> list[dict[str, Any]]:
 
 
 def show_distribution(title: str, values: dict[str, int]) -> None:
-    frame = pd.DataFrame(
-        [{"Category": key, "Count": value} for key, value in values.items()]
+    """Render a consistently styled chart on the dashboard's light theme."""
+    categories = list(values.keys())
+    counts = [int(values[name]) for name in categories]
+    figure = go.Figure(
+        data=[
+            go.Bar(
+                x=categories,
+                y=counts,
+                marker={"color": "#3B82F6", "line": {"width": 0}},
+                text=[f"{count:,}" for count in counts],
+                textposition="outside",
+                cliponaxis=False,
+                hovertemplate="%{x}<br>Incidents: %{y:,}<extra></extra>",
+            )
+        ]
+    )
+    figure.update_layout(
+        template="plotly_white",
+        height=360,
+        margin={"l": 18, "r": 24, "t": 24, "b": 48},
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        font={"family": "Inter, Segoe UI, sans-serif", "color": "#334155", "size": 12},
+        showlegend=False,
+        hoverlabel={"bgcolor": "#FFFFFF", "font": {"color": "#172B4D"}},
+        xaxis={"title": None, "showgrid": False, "linecolor": "#CBD5E1", "tickfont": {"color": "#475569"}},
+        yaxis={"title": None, "rangemode": "tozero", "gridcolor": "#E8EEF5", "zerolinecolor": "#CBD5E1", "tickfont": {"color": "#64748B"}},
+        bargap=0.38,
     )
     st.subheader(title)
-    st.bar_chart(frame.set_index("Category"))
+    st.plotly_chart(figure, use_container_width=True, config={"displayModeBar": False, "responsive": True})
 
 
 def render_overview(workflow: dict[str, Any]) -> None:
@@ -156,7 +183,12 @@ def render_recommendations(workflow: dict[str, Any]) -> None:
     st.write(f"**Risk level:** {item['risk_level']}")
     st.write(f"**Recommended action:** {item['recommended_action']}")
     st.write(f"**Rule-based rationale:** {item['rationale']}")
-    st.write(f"**AI explanation:** {item.get('ai_explanation', item['rationale'])}")
+    llm_status = workflow.get("llm_integration", {}).get("status", "NOT_RUN")
+    if llm_status == "SUCCESS":
+        st.write(f"**LLM explanation:** {item.get('ai_explanation', item['rationale'])}")
+    else:
+        st.write(f"**Deterministic explanation (LLM unavailable):** {item.get('ai_explanation', item['rationale'])}")
+        st.caption("This explanation is generated from the rule-based evidence; no LLM response was produced.")
     st.caption("The LLM explains supplied evidence only; it cannot change risk levels or execute actions.")
     st.write("**Evidence:**")
     if item["evidence"]:
@@ -248,7 +280,6 @@ def render_audit_and_queue() -> None:
         "Actions are stored locally only. This dashboard does not connect to or "
         "modify an external ITSM platform."
     )
-
 
 
 def apply_professional_theme() -> None:
