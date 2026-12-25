@@ -75,7 +75,17 @@ def show_distribution(title: str, values: dict[str, int]) -> None:
         bargap=0.38,
     )
     st.subheader(title)
-    st.plotly_chart(figure, use_container_width=True, config={"displayModeBar": False, "responsive": True})
+    # Each chart title is unique within the dashboard, so Streamlit can
+    # assign a stable, distinct element ID even when chart data overlaps.
+    chart_key = "distribution_" + "_".join(
+        part.lower() for part in title.split() if part.isalnum()
+    )
+    st.plotly_chart(
+        figure,
+        use_container_width=True,
+        config={"displayModeBar": False, "responsive": True},
+        key=chart_key,
+    )
 
 
 def render_overview(workflow: dict[str, Any]) -> None:
