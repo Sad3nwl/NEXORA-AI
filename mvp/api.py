@@ -1,6 +1,7 @@
 """FastAPI endpoints for the NEXORA AI MVP."""
 from __future__ import annotations
 
+import json
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
@@ -10,6 +11,7 @@ from mvp.actions.action_executor import execute_approved_action
 from mvp.agents.langgraph_orchestrator import run_langgraph_workflow
 from mvp.audit.audit_logger import write_audit_event
 from mvp.config import PROJECT_ROOT
+from mvp.database import read_audit_events
 from mvp.human_approval.approval import record_human_decision
 
 AUDIT_PATH = PROJECT_ROOT / "mvp" / "audit" / "audit_log.jsonl"
@@ -18,7 +20,7 @@ QUEUE_PATH = PROJECT_ROOT / "mvp" / "actions" / "escalation_queue.jsonl"
 app = FastAPI(
     title="NEXORA AI API",
     description="BPI 2014 IT operations risk and human-approved decision support MVP.",
-    version="0.1.0",
+    version="0.2.0",
 )
 
 
@@ -59,17 +61,20 @@ def get_workflow():
 
 @app.get("/audit")
 def get_audit_log():
-    records = []
-    if AUDIT_PATH.exists():
-        with AUDIT_PATH.open("r", encoding="utf-8") as file:
-            for line in file:
-                if line.strip():
-                    try:
-                        item = __import__("json").loads(line)
-                        if isinstance(item, dict):
-                            records.append(item)
-                    except ValueError:
-                        continue
+    # Prefer PostgreSQL when DATABASE_URL is configured; otherwise read JSONL.
+    records = read_audit_events()
+    if records is None:
+        records = []
+        if AUDIT_PATH.exists():
+            with AUDIT_PATH.open("r", encoding="utf-8") as file:
+                for line in file:
+                    if line.strip():
+                        try:
+                            item = json.loads(line)
+                            if isinstance(item, dict):
+                                records.append(item)
+                        except ValueError:
+                            continue
     return {"count": len(records), "events": records}
 
 
@@ -81,7 +86,7 @@ def get_action_queue():
             for line in file:
                 if line.strip():
                     try:
-                        item = __import__("json").loads(line)
+                        item = json.loads(line)
                         if isinstance(item, dict):
                             records.append(item)
                     except ValueError:
