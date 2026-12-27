@@ -8,7 +8,6 @@ from typing import Any
 
 from mvp.database import save_audit_event
 
-
 def write_audit_event(event: dict[str, Any], log_path: Path) -> dict[str, Any]:
     if not isinstance(event, dict):
         raise TypeError("event must be a dictionary.")
