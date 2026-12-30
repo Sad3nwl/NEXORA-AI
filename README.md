@@ -157,6 +157,28 @@ NEXORA-AI/
 └── README.md
 ```
 
+## Ollama Cloud configuration
+
+The optional evidence-grounded explanation layer supports direct Ollama Cloud API
+access without installing Ollama on the application host.
+
+Configure these environment variables in Render (or your local `.env` file):
+
+- `OLLAMA_API_KEY`: API key created from your Ollama account. Keep it secret and
+  never commit it to Git.
+- `OLLAMA_MODEL`: optional model override. The cloud default is `gemma4:31b`.
+- `OLLAMA_TIMEOUT_SECONDS`: optional request timeout (default: `120`).
+
+When `OLLAMA_API_KEY` is present, the application uses
+`https://ollama.com/api/chat` and sends the key as a Bearer token. Without the
+key, it retains the existing local Ollama configuration
+(`http://localhost:11434`, model `qwen2.5:3b` by default). Any connection or
+response error continues to use deterministic fallback explanations.
+
+The LLM only explains existing rule-based recommendations; it does not set risk
+levels, approve decisions, or execute actions. Cloud usage may incur account
+charges or be subject to plan limits.
+
 ## Setup and Execution
 
 ### Requirements
