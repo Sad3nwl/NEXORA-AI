@@ -46,6 +46,26 @@ class LLMExplanationTests(unittest.TestCase):
             "The recorded priority indicates elevated risk.",
         )
 
+    @patch.dict("os.environ", {"OLLAMA_API_KEY": "test-cloud-key", "OLLAMA_MODEL": "gemma4:31b"}, clear=True)
+    @patch("mvp.agents.llm_explanation_agent._call_ollama")
+    def test_cloud_api_key_selects_ollama_cloud(self, call_ollama):
+        call_ollama.return_value = {
+            "items": [{
+                "incident_id": "IM0001",
+                "explanation": "Cloud explanation",
+                "evidence_summary": "Priority code 2",
+                "next_step": "Human review",
+            }]
+        }
+
+        result = explain_recommendations(self.recommendations)
+
+        self.assertEqual(result["status"], "SUCCESS")
+        self.assertEqual(result["provider"], "ollama_cloud")
+        self.assertEqual(result["model"], "gemma4:31b")
+        self.assertEqual(call_ollama.call_args.kwargs["base_url"], "https://ollama.com")
+        self.assertEqual(call_ollama.call_args.kwargs["api_key"], "test-cloud-key")
+
     def test_empty_recommendations_skip_api(self):
         result = explain_recommendations([])
         self.assertEqual(result["status"], "SKIPPED_EMPTY")
