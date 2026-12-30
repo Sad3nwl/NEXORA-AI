@@ -2,6 +2,9 @@
 
 The LLM explains existing deterministic recommendations only. It cannot change
 risk levels, choose executable actions, approve decisions, or execute actions.
+
+Set OLLAMA_API_KEY to use Ollama Cloud directly (no local Ollama installation
+is required). Without the key, the agent retains its local Ollama behavior.
 """
 from __future__ import annotations
 
@@ -27,8 +30,9 @@ def _fallback_explanations(recommendations: list[dict[str, Any]]) -> list[dict[s
 
 
 def _call_ollama(recommendations: list[dict[str, Any]], *, model: str,
-                 base_url: str, timeout: int) -> dict[str, Any]:
-    """Call Ollama's local chat API and request structured JSON output."""
+                 base_url: str, timeout: int,
+                 api_key: str | None = None) -> dict[str, Any]:
+    """Call local Ollama or Ollama Cloud and request structured JSON output."""
     evidence_payload = [
         {
             "incident_id": str(item.get("incident_id", "")),
@@ -81,10 +85,14 @@ def _call_ollama(recommendations: list[dict[str, Any]], *, model: str,
         ],
         "options": {"temperature": 0.2},
     }
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+
     request = Request(
         f"{base_url.rstrip('/')}/api/chat",
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers=headers,
         method="POST",
     )
     with urlopen(request, timeout=timeout) as response:
@@ -95,14 +103,18 @@ def _call_ollama(recommendations: list[dict[str, Any]], *, model: str,
 def explain_recommendations(recommendations: list[dict[str, Any]], *,
                             client: Any | None = None,
                             model: str | None = None) -> dict[str, Any]:
-    """Use local Ollama Qwen; preserve deterministic fallback on any failure."""
+    """Use Ollama Cloud when an API key is configured; otherwise use local Ollama."""
     if not recommendations:
         return {"status": "SKIPPED_EMPTY", "model": None, "explanations": []}
 
     load_dotenv()
-    model_name = model or os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
-    base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+    api_key = os.getenv("OLLAMA_API_KEY", "").strip() or None
+    default_model = "gemma4:31b" if api_key else "qwen2.5:3b"
+    model_name = model or os.getenv("OLLAMA_MODEL", default_model)
+    default_base_url = "https://ollama.com" if api_key else "http://localhost:11434"
+    base_url = os.getenv("OLLAMA_BASE_URL", default_base_url)
     timeout = int(os.getenv("OLLAMA_TIMEOUT_SECONDS", "120"))
+    provider = "ollama_cloud" if api_key else "ollama"
 
     try:
         if client is not None:
@@ -110,7 +122,7 @@ def explain_recommendations(recommendations: list[dict[str, Any]], *,
         else:
             parsed = _call_ollama(
                 recommendations, model=model_name,
-                base_url=base_url, timeout=timeout,
+                base_url=base_url, timeout=timeout, api_key=api_key,
             )
 
         returned = parsed.get("items", []) if isinstance(parsed, dict) else []
@@ -141,14 +153,14 @@ def explain_recommendations(recommendations: list[dict[str, Any]], *,
         return {
             "status": "SUCCESS",
             "model": model_name,
-            "provider": "ollama",
+            "provider": provider,
             "explanations": explanations,
         }
     except Exception as exc:
         return {
             "status": "ERROR_FALLBACK",
             "model": model_name,
-            "provider": "ollama",
+            "provider": provider,
             "error": f"{type(exc).__name__}: {exc}",
             "explanations": _fallback_explanations(recommendations),
         }
