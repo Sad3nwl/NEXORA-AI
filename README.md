@@ -97,9 +97,9 @@ The BPI 2013 logs are a separate historical source. They are not combined with B
 ## Analytics and ML
 
 - **Rule-based risk screening:** Assigns CRITICAL, HIGH, MEDIUM, and LOW risk levels using explicit incident evidence and configured rules.
-- **Anomaly detection:** Isolation Forest is used as an unsupervised baseline. In the documented run, 2,293 incidents were flagged as anomalies (4.92%).
-- **Decision support:** Generates 10 recommendations in the documented workflow run.
-- **LLM explanations:** The optional Qwen2.5:3B/Ollama integration explains existing evidence and recommendations when the local model service is available. A deterministic fallback is used when it is unavailable.
+- **Anomaly detection:** Isolation Forest is used as an unsupervised baseline. In the latest recorded deployed API response, 2,341 records were flagged as anomalies (approximately 5.00% of 46,809 assessed rows; contamination setting: 0.05).
+- **Decision support:** Generates 10 recommendations in the recorded deployed workflow response.
+- **LLM explanations:** The optional Ollama integration supports local Ollama and direct Ollama Cloud API requests. The latest recorded Cloud request using `gemma4:31b` returned HTTP 402 (Payment Required), so the workflow used deterministic fallback explanations. Cloud availability is therefore implemented but not confirmed as successfully usable under the tested account's current billing/usage allowance.
 
 **Interpretation limits:** Risk levels are rule-based screening outputs, not validated probabilities of future incidents. Isolation Forest flags unusual records; its scores are not probabilities, ground-truth anomaly labels, or SLA-breach predictions. No supervised SLA-breach prediction model or predictive accuracy claim is made.
 
@@ -121,7 +121,7 @@ The BPI 2013 logs are a separate historical source. They are not combined with B
 | Data processing | Pandas, NumPy |
 | Machine learning | Scikit-learn (Isolation Forest) |
 | Agent workflow | LangGraph |
-| Optional LLM explanations | Ollama / Qwen2.5:3B with fallback |
+| Optional LLM explanations | Ollama local or Ollama Cloud API (`gemma4:31b` configured in the recorded deployment), with deterministic fallback |
 | Backend API | FastAPI, Uvicorn |
 | Dashboard | Streamlit, Plotly |
 | Persistence | PostgreSQL via SQLAlchemy; JSONL fallback |
@@ -179,6 +179,18 @@ The LLM only explains existing rule-based recommendations; it does not set risk
 levels, approve decisions, or execute actions. Cloud usage may incur account
 charges or be subject to plan limits.
 
+### Recorded deployment check (30 December 2026)
+
+The deployed FastAPI `/health` endpoint returned HTTP 200, and `/workflow`
+returned `workflow_status: COMPLETED`. The Cloud integration was selected with
+`model: gemma4:31b`, but the LLM request returned
+`HTTPError: HTTP Error 402: Payment Required`. The application therefore used
+its deterministic fallback for recommendation explanations. This confirms that
+the workflow's fallback path completed; it does **not** demonstrate a successful
+paid Ollama Cloud inference. Check the Ollama account's plan, billing, and usage
+allowance before expecting Cloud-generated explanations. Never put the API key
+in this README, source control, screenshots, or issue reports.
+
 ## Setup and Execution
 
 ### Requirements
@@ -187,7 +199,7 @@ charges or be subject to plan limits.
 - Git.
 - BPI data files included in the repository.
 - PostgreSQL is optional; set `DATABASE_URL` only if database persistence is required.
-- Ollama and the configured Qwen2.5:3B model are optional for LLM explanations.
+- LLM explanations are optional. For local inference, install Ollama and pull the configured local model. For direct Cloud inference, set `OLLAMA_API_KEY` securely and configure `OLLAMA_MODEL` (the Cloud default is `gemma4:31b`). Cloud requests may require an eligible plan or available usage/billing allowance; deterministic fallback remains available.
 
 ### Clone and install
 
@@ -253,11 +265,12 @@ A submitted terminal record documents **24 passing tests**. Two additional test 
 
 The documented BPI 2014 workflow run reported:
 
-- 46,606 incidents assessed.
-- Risk distribution: 3 CRITICAL, 697 HIGH, 4,387 MEDIUM, and 41,519 LOW.
-- 2,293 Isolation Forest anomalies flagged (4.92%).
-- 10 recommendations generated.
-- 10 workflow stages completed.
+- 46,606 unique incident IDs were reported by the analysis summary; the risk and anomaly screening response assessed 46,809 incident rows.
+- Risk distribution in the latest deployed API response: 3 CRITICAL, 697 HIGH, 4,387 MEDIUM, and 41,722 LOW (total: 46,809 assessed rows).
+- 2,341 Isolation Forest anomalies flagged (approximately 5.00%; contamination setting: 0.05).
+- 10 recommendations generated, each requiring human approval.
+- The response reported `workflow_status: COMPLETED` and 10 completed pipeline stages.
+- LLM integration status: `ERROR_FALLBACK`; model `gemma4:31b`; HTTP 402 Payment Required from the Cloud request.
 
 These are outputs from the documented dataset run, not claims of predictive accuracy or ground-truth model validation. Refer to the project results report for the recorded run output, test evidence, and limitations.
 
@@ -291,7 +304,7 @@ Legend: **[x]** implemented in the repository; **[ ]** not yet implemented or no
 - [ ] Production authentication, role-based access control, and deployment security review.
 - [ ] Ground-truth validation and formal performance evaluation for anomaly detection.
 - [ ] A validated supervised SLA-breach prediction model.
-- [ ] Verified live Ollama/Qwen availability in every deployment environment.
+- [ ] Successful Ollama Cloud inference in the deployed environment (the recorded `gemma4:31b` request returned HTTP 402 Payment Required; deterministic fallback worked).
 - [ ] Full rerun and evidence capture for all test modules in the current repository snapshot.
 - [ ] Final demonstration video.
 
@@ -300,7 +313,7 @@ Legend: **[x]** implemented in the repository; **[ ]** not yet implemented or no
 - The current workflow uses historical BPI 2014 data, not live company monitoring events.
 - The risk screening logic is rule-based and should be reviewed with domain experts before operational use.
 - Isolation Forest is unsupervised; flagged records are not confirmed incidents or proven anomalies.
-- LLM explanations depend on a separately running local model service; deterministic fallback is available.
+- LLM explanations can use a local Ollama service or the direct Ollama Cloud API. The recorded Cloud request returned HTTP 402 Payment Required, so deterministic fallback was used; successful Cloud inference depends on account plan, billing, and usage allowance.
 - API decision requests rerun the workflow to locate the recommendation.
 - The current reviewer field is an operator label, not secure identity authentication or role-based authorization.
 - The local escalation queue does not execute changes in external systems.
